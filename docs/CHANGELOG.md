@@ -37,3 +37,10 @@
 - Server-side `AIProvider` (`DeterministicBillExtractorProvider`, `GeminiAIProvider`, `sanitizeUntrustedBillLines`), `suppliersService` (`upsertSupplier`, `listSuppliers`), and `billScannerService` (`scanSupplierBill`, `confirmSupplierBill`, `listSupplierBills`).
 - Tenant-scoped Firebase Storage rules for bill uploads (`businesses/{businessId}/bills/{fileName}`) and composite indexes.
 - Suppliers, Bill Scanner review/edit/Margin Guard alerts, and Purchase Confirm UIs in `apps/merchant-web` (`SuppliersBillsView`) and `apps/merchant-mobile` (`app/bill-scanner.tsx`).
+
+## [0.6.0-phase5] - 2026-12-05
+### Added
+- Multilingual AI Copilot & Voice-to-Ledger domain types and cross-runtime canonical SHA-256 payload hashing in `@dukaan-niti/domain` and `.strict()` schemas in `@dukaan-niti/validation`.
+- Server-side Marathi/Hindi/Hinglish/English intent engine in `functions/src/ai/aiProvider.ts` (including Devanagari unit/script phonetic matching) and `copilotService.ts` (`proposeOrAnswerCopilot`, `reviseCopilotAction`, `confirmCopilotAction`, `cancelCopilotAction`, `listAiConversations`) with quota tracking and audit logging.
+- Read-only `aiConversations`, `aiActions`, and `aiUsage` Firestore rules + `aiActions` composite index.
+- Interactive AI Copilot & Voice-to-Ledger UIs in `apps/merchant-web` (`CopilotView`) and `apps/merchant-mobile` (`app/(tabs)/copilot.tsx`).

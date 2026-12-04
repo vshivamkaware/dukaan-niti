@@ -11,8 +11,8 @@ Status key: `Not Started` | `In Progress` | `Implemented` | `Testing` | `Verifie
 | Phase 2 — Inventory & Customer Foundation | Products, units/conversions, stock movements, customers, search/filter/pagination, CSV preview | Verified | 32 unit tests + 8 Emulator E2E/rules tests passed |
 | Phase 3 — POS & Khata | Cart, sales, split tender, credit sales, payments, immutable ledger events, receipts, reversals, offline drafts | Verified | 40 unit tests + 9 Emulator E2E/rules tests passed |
 | Phase 4 — Supplier Bill Scanner & Margin Guard | Image upload, structured extraction, confidence, editable review, price comparison, alerts, purchase confirm | Verified | 48 unit tests + 10 Emulator E2E/rules tests passed |
-| Phase 5 — AI Copilot & Voice-to-Ledger | Multilingual text/voice, allowlisted tools, preview/confirm/cancel, audit, quotas, fallback | In Progress | Planning vertical slice |
-| Phase 6 — Suppliers, Expenses & Financial Reports | Suppliers, POs, payables, expenses, date-range P&L/cash-flow reports, CSV/PDF exports | Not Started | Depends on Phase 3 & 4 |
+| Phase 5 — AI Copilot & Voice-to-Ledger | Multilingual text/voice, allowlisted tools, preview/confirm/cancel, audit, quotas, fallback | Verified | 56 unit tests + 11 Emulator E2E/rules tests passed |
+| Phase 6 — Suppliers, Expenses & Financial Reports | Suppliers, POs, payables, expenses, date-range P&L/cash-flow reports, CSV/PDF exports | In Progress | Planning vertical slice |
 | Phase 7 — Merchant Growth (Marketing Studio) | Consent-aware segments, local-language promo/reminder drafts, WhatsApp prefilled draft, frequency caps | Not Started | Depends on Phase 3 & 6 |
 | Phase 8 — Pilot Hardening & Release Prep | Notifications, web dashboard polish, admin console, offline sync hardening, security audit, release prep | Not Started | Depends on Phase 1–7 |
 | Phase 9 — Customer Marketplace | Separate customer app, store discovery, catalogue, cart, pickup/scheduled delivery | Blocked | Requires Phase 1–8 merchant foundation + separate approval |

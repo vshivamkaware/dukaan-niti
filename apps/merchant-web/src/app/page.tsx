@@ -7,6 +7,7 @@ import type { BusinessContextPayload } from '@dukaan-niti/api-client';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
 import { AuthView } from '../components/AuthView';
+import { CopilotView } from '../components/CopilotView';
 import { CustomersView } from '../components/CustomersView';
 import { InventoryView } from '../components/InventoryView';
 import { KhataView } from '../components/KhataView';
@@ -24,7 +25,7 @@ export default function MerchantHomePage() {
   const [loadingContext, setLoadingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<
-    'overview' | 'pos' | 'inventory' | 'khata' | 'suppliers' | 'customers' | 'settings'
+    'overview' | 'copilot' | 'pos' | 'inventory' | 'khata' | 'suppliers' | 'customers' | 'settings'
   >('overview');
   const [showOnboarding, setShowOnboarding] = useState(false);
 
@@ -174,6 +175,17 @@ export default function MerchantHomePage() {
             }}
           >
             {dict.navHome}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('copilot')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'copilot' ? colors.brandSoft : 'transparent',
+              color: section === 'copilot' ? colors.brandPrimary : colors.textPrimary,
+            }}
+          >
+            {dict.navCopilot}
           </button>
           <button
             type="button"
@@ -341,6 +353,14 @@ export default function MerchantHomePage() {
               </section>
             </div>
           </div>
+        ) : section === 'copilot' ? (
+          <CopilotView
+            key={`cop_${business.id}`}
+            language={language}
+            businessId={business.id}
+            membership={membership}
+            onLedgerUpdated={() => loadContext(business.id)}
+          />
         ) : section === 'pos' ? (
           <PosView
             key={`pos_${business.id}`}

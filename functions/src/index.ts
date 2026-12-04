@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
+import * as copilotService from './ai/copilotService.js';
 import * as billScannerService from './bill-scanner/billScannerService.js';
 import * as businessService from './businesses/businessService.js';
 import * as customerService from './customers/customerService.js';
@@ -162,4 +163,24 @@ export const confirmSupplierBill = wrapAuthedCallable((actor, data) =>
 
 export const listSupplierBills = wrapAuthedCallable((actor, data) =>
   billScannerService.listSupplierBills(db, actor, data),
+);
+
+export const proposeOrAnswerCopilot = wrapAuthedCallable((actor, data) =>
+  copilotService.proposeOrAnswerCopilot(db, actor, data),
+);
+
+export const reviseCopilotAction = wrapAuthedCallable((actor, data) =>
+  copilotService.reviseCopilotAction(db, actor, data),
+);
+
+export const confirmCopilotAction = wrapAuthedCallable((actor, data) =>
+  copilotService.confirmCopilotAction(db, actor, data),
+);
+
+export const cancelCopilotAction = wrapAuthedCallable((actor, data) =>
+  copilotService.cancelCopilotAction(db, actor, data),
+);
+
+export const listAiConversations = wrapAuthedCallable((actor, data) =>
+  copilotService.listAiConversations(db, actor, data),
 );

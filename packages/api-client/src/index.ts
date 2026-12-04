@@ -16,6 +16,8 @@ import {
 import type {
   Business,
   BusinessMember,
+  CopilotAction,
+  CopilotConversation,
   Customer,
   DashboardSummary,
   InventoryMovement,
@@ -33,12 +35,15 @@ import {
   AcceptStaffInviteInputSchema,
   AdjustStockInputSchema,
   BootstrapDemoBusinessInputSchema,
+  CancelCopilotActionInputSchema,
+  ConfirmCopilotActionInputSchema,
   ConfirmSupplierBillInputSchema,
   CreateBusinessInputSchema,
   CreateSaleInputSchema,
   GetBusinessContextInputSchema,
   ImportProductsCsvInputSchema,
   InviteStaffInputSchema,
+  ListAiConversationsInputSchema,
   ListCustomersInputSchema,
   ListLedgerEventsInputSchema,
   ListProductMovementsInputSchema,
@@ -46,9 +51,11 @@ import {
   ListSalesInputSchema,
   ListSupplierBillsInputSchema,
   ListSuppliersInputSchema,
+  ProposeCopilotInputSchema,
   ReconcileCustomerBalanceInputSchema,
   RecordCustomerPaymentInputSchema,
   ReverseSaleInputSchema,
+  ReviseCopilotActionInputSchema,
   RevokeMemberInputSchema,
   ScanSupplierBillInputSchema,
   UpdateMemberRoleInputSchema,
@@ -60,12 +67,15 @@ import {
   type AcceptStaffInviteInput,
   type AdjustStockInput,
   type BootstrapDemoBusinessInput,
+  type CancelCopilotActionInput,
+  type ConfirmCopilotActionInput,
   type ConfirmSupplierBillInput,
   type CreateBusinessInput,
   type CreateSaleInput,
   type GetBusinessContextInput,
   type ImportProductsCsvInput,
   type InviteStaffInput,
+  type ListAiConversationsInput,
   type ListCustomersInput,
   type ListLedgerEventsInput,
   type ListProductMovementsInput,
@@ -73,9 +83,11 @@ import {
   type ListSalesInput,
   type ListSupplierBillsInput,
   type ListSuppliersInput,
+  type ProposeCopilotInput,
   type ReconcileCustomerBalanceInput,
   type RecordCustomerPaymentInput,
   type ReverseSaleInput,
+  type ReviseCopilotActionInput,
   type RevokeMemberInput,
   type ScanSupplierBillInput,
   type UpdateMemberRoleInput,
@@ -425,6 +437,68 @@ export function createMerchantApiClient(functions: Functions) {
         functions,
         'listSupplierBills',
       );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async proposeOrAnswerCopilot(input: ProposeCopilotInput): Promise<{
+      conversation: CopilotConversation;
+      action: CopilotAction | null;
+      quota: { used: number; limit: number };
+      readOnlyData?: Record<string, unknown>;
+    }> {
+      const payload = ProposeCopilotInputSchema.parse(input);
+      const fn = httpsCallable<
+        ProposeCopilotInput,
+        {
+          conversation: CopilotConversation;
+          action: CopilotAction | null;
+          quota: { used: number; limit: number };
+          readOnlyData?: Record<string, unknown>;
+        }
+      >(functions, 'proposeOrAnswerCopilot');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async reviseCopilotAction(input: ReviseCopilotActionInput): Promise<CopilotAction> {
+      const payload = ReviseCopilotActionInputSchema.parse(input);
+      const fn = httpsCallable<ReviseCopilotActionInput, CopilotAction>(
+        functions,
+        'reviseCopilotAction',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async confirmCopilotAction(input: ConfirmCopilotActionInput): Promise<CopilotAction> {
+      const payload = ConfirmCopilotActionInputSchema.parse(input);
+      const fn = httpsCallable<ConfirmCopilotActionInput, CopilotAction>(
+        functions,
+        'confirmCopilotAction',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async cancelCopilotAction(input: CancelCopilotActionInput): Promise<CopilotAction> {
+      const payload = CancelCopilotActionInputSchema.parse(input);
+      const fn = httpsCallable<CancelCopilotActionInput, CopilotAction>(
+        functions,
+        'cancelCopilotAction',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listAiConversations(
+      input: ListAiConversationsInput,
+    ): Promise<{ conversations: CopilotConversation[]; pendingActions: CopilotAction[] }> {
+      const payload = ListAiConversationsInputSchema.parse(input);
+      const fn = httpsCallable<
+        ListAiConversationsInput,
+        { conversations: CopilotConversation[]; pendingActions: CopilotAction[] }
+      >(functions, 'listAiConversations');
       const res = await fn(payload);
       return res.data;
     },
