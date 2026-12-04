@@ -34,3 +34,16 @@
 ## DEC-008 — Phase 1 Auth Flow: Email/Password + Emulator-First Support (2026-12-05)
 - **Context:** Phone OTP requires real SMS/Play Integrity/reCAPTCHA verification outside local emulators, whereas Email/Password works identically in Firebase Auth Emulator, Next.js web, and Expo React Native without paid SMS costs or native binaries.
 - **Decision:** Implement Firebase Auth Email/Password sign-up/sign-in in Phase 1 (with optional E.164 phone stored on user profile) and structure auth UI for seamless Phone OTP addition when production Firebase credentials/Play Integrity are configured.
+
+## DEC-009 — Authoritative Commerce Engine: MedusaJS v2 + PostgreSQL (`apps/medusa-backend`) (2026-12-05)
+- **Context:** Scaling Dukaan-Niti cleanly to multi-branch retail and future Consumer Storefront requires relational products, inventory locations, sales channels, carts, orders, and transactional workflows rather than duplicating commerce CRUD inside Firestore callables.
+- **Decision:** Introduce `apps/medusa-backend` (`@medusajs/medusa@2.23.2`, `@medusajs/framework@2.23.2`) with PostgreSQL as the authoritative source of products, inventory, orders, payments, khata, supplier bills, expenses, and AI proposals. Retain Firebase Auth/FCM/Storage strictly as optional ancillary identity, push, and binary storage adapters without dual-writing conflicting ledgers.
+- **Local Dev Database:** Use external `DATABASE_URL` PostgreSQL when configured, and bundle an embedded PostgreSQL wire-protocol dev/test runner (`@electric-sql/pglite` + `@electric-sql/pglite-socket`) so Windows dev and automated CI tests boot real PostgreSQL wire connections zero-config.
+
+## DEC-010 — Official Gemini SDK (`@google/genai@3.7.0`) With Tool Allowlist (2026-12-05)
+- **Context:** Hand-rolled REST calls lacked official multimodal typing, structured JSON schema bindings, tool/function calling declarations, and unified token/cost tracking.
+- **Decision:** Standardize server-side AI intelligence on `@google/genai` (`GoogleGenAI`) with `GEMINI_MODEL` defaulting to `gemini-2.5-flash`, explicit 11-tool allowlist, Zod validation, and deterministic fallback when `GEMINI_API_KEY` is absent in test/emulator runs.
+
+## DEC-011 — Client Data & Device Capabilities Stack (2026-12-05)
+- **Context:** Ad-hoc `useState`/`useEffect` fetching caused `null` callable 400s, stale error banners, missing URL history on web, and volatile in-memory mobile drafts.
+- **Decision:** Adopt `@tanstack/react-query`, `react-hook-form`, `@hookform/resolvers`, `zod`, and `zustand` across Next.js App Router (`merchant-web`, `platform-admin`) and Expo (`merchant-mobile`), plus `expo-camera`, `expo-image-picker`, `expo-notifications`, and persistent local storage on mobile.
