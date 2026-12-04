@@ -9,6 +9,7 @@ import { colors } from '@dukaan-niti/ui-tokens';
 import { AuthView } from '../components/AuthView';
 import { CopilotView } from '../components/CopilotView';
 import { CustomersView } from '../components/CustomersView';
+import { FinanceReportsView } from '../components/FinanceReportsView';
 import { InventoryView } from '../components/InventoryView';
 import { KhataView } from '../components/KhataView';
 import { OnboardingView } from '../components/OnboardingView';
@@ -25,7 +26,15 @@ export default function MerchantHomePage() {
   const [loadingContext, setLoadingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<
-    'overview' | 'copilot' | 'pos' | 'inventory' | 'khata' | 'suppliers' | 'customers' | 'settings'
+    | 'overview'
+    | 'copilot'
+    | 'pos'
+    | 'inventory'
+    | 'khata'
+    | 'suppliers'
+    | 'reports'
+    | 'customers'
+    | 'settings'
   >('overview');
   const [showOnboarding, setShowOnboarding] = useState(false);
 
@@ -233,6 +242,17 @@ export default function MerchantHomePage() {
           </button>
           <button
             type="button"
+            onClick={() => setSection('reports')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'reports' ? colors.brandSoft : 'transparent',
+              color: section === 'reports' ? colors.brandPrimary : colors.textPrimary,
+            }}
+          >
+            Expenses & Reports
+          </button>
+          <button
+            type="button"
             onClick={() => setSection('customers')}
             className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
             style={{
@@ -380,6 +400,14 @@ export default function MerchantHomePage() {
         ) : section === 'suppliers' ? (
           <SuppliersBillsView
             key={`sup_${business.id}`}
+            language={language}
+            businessId={business.id}
+            membership={membership}
+            onUpdated={() => loadContext(business.id)}
+          />
+        ) : section === 'reports' ? (
+          <FinanceReportsView
+            key={`rep_${business.id}`}
             language={language}
             businessId={business.id}
             membership={membership}

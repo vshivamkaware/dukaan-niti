@@ -25,3 +25,7 @@
 ## Phase 5 — AI Copilot & Voice-to-Ledger (Verified 2026-12-05)
 - **Two-step human confirmation & tamper resistance:** `proposeOrAnswerCopilot` writes `pending_confirmation` drafts bound to a cross-runtime canonical SHA-256 `payloadHash`, `createdByUid`, and 10-minute `expiresAt`; `confirmCopilotAction` rejects mismatched hashes, expired drafts, cross-user confirms, and unauthorized roles, locks execution atomically, and delegates strictly to authoritative POS/Khata/Inventory transactional services.
 - **Prompt injection & quota controls:** Unsafe injection instructions are rejected as `unknown` with zero database side effects, daily per-business quota counters (`aiUsage/{dayKey}`) are enforced transactionally, and `aiConversations`, `aiActions`, `aiUsage` are read-only for clients in `firestore.rules`.
+
+## Phase 6 — Suppliers, Expenses & Financial Reports (Verified 2026-12-05)
+- **Report access & CSV safety:** `getFinancialReport` strictly requires `business_owner|business_admin|manager` (rejecting `cashier` with 403), computes P&L and cash flow server-side in integer paise, and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`) in generated CSVs.
+- **Payable & PO integrity:** Purchase order receiving is state-guarded so `stockQty` and `payableMinor` can increment once; `recordSupplierPayment` enforces `amountMinor <= payableMinor` inside Firestore transactions; `expenses`, `purchaseOrders`, `supplierPayments` deny direct client writes.

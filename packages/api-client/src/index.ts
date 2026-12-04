@@ -20,14 +20,18 @@ import type {
   CopilotConversation,
   Customer,
   DashboardSummary,
+  Expense,
+  FinancialReportSummary,
   InventoryMovement,
   Invoice,
   LedgerEvent,
   Product,
+  PurchaseOrder,
   Sale,
   StaffInvite,
   Supplier,
   SupplierBill,
+  SupplierPayment,
   UserMembershipSummary,
   UserProfile,
 } from '@dukaan-niti/domain';
@@ -39,31 +43,39 @@ import {
   ConfirmCopilotActionInputSchema,
   ConfirmSupplierBillInputSchema,
   CreateBusinessInputSchema,
+  CreateExpenseInputSchema,
+  CreatePurchaseOrderInputSchema,
   CreateSaleInputSchema,
   GetBusinessContextInputSchema,
+  GetFinancialReportInputSchema,
   ImportProductsCsvInputSchema,
   InviteStaffInputSchema,
   ListAiConversationsInputSchema,
   ListCustomersInputSchema,
+  ListExpensesInputSchema,
   ListLedgerEventsInputSchema,
   ListProductMovementsInputSchema,
   ListProductsInputSchema,
+  ListPurchaseOrdersInputSchema,
   ListSalesInputSchema,
   ListSupplierBillsInputSchema,
   ListSuppliersInputSchema,
   ProposeCopilotInputSchema,
   ReconcileCustomerBalanceInputSchema,
   RecordCustomerPaymentInputSchema,
+  RecordSupplierPaymentInputSchema,
   ReverseSaleInputSchema,
   ReviseCopilotActionInputSchema,
   RevokeMemberInputSchema,
   ScanSupplierBillInputSchema,
   UpdateMemberRoleInputSchema,
+  UpdatePurchaseOrderStatusInputSchema,
   UpdateShopProfileInputSchema,
   UpsertCustomerInputSchema,
   UpsertProductInputSchema,
   UpsertSupplierInputSchema,
   UpsertUserProfileInputSchema,
+  VoidExpenseInputSchema,
   type AcceptStaffInviteInput,
   type AdjustStockInput,
   type BootstrapDemoBusinessInput,
@@ -71,25 +83,33 @@ import {
   type ConfirmCopilotActionInput,
   type ConfirmSupplierBillInput,
   type CreateBusinessInput,
+  type CreateExpenseInput,
+  type CreatePurchaseOrderInput,
   type CreateSaleInput,
   type GetBusinessContextInput,
+  type GetFinancialReportInput,
   type ImportProductsCsvInput,
   type InviteStaffInput,
   type ListAiConversationsInput,
   type ListCustomersInput,
+  type ListExpensesInput,
   type ListLedgerEventsInput,
   type ListProductMovementsInput,
   type ListProductsInput,
+  type ListPurchaseOrdersInput,
   type ListSalesInput,
   type ListSupplierBillsInput,
   type ListSuppliersInput,
   type ProposeCopilotInput,
   type ReconcileCustomerBalanceInput,
   type RecordCustomerPaymentInput,
+  type RecordSupplierPaymentInput,
   type ReverseSaleInput,
   type ReviseCopilotActionInput,
   type RevokeMemberInput,
   type ScanSupplierBillInput,
+  type UpdatePurchaseOrderStatusInput,
+  type VoidExpenseInput,
   type UpdateMemberRoleInput,
   type UpdateShopProfileInput,
   type UpsertCustomerInput,
@@ -499,6 +519,81 @@ export function createMerchantApiClient(functions: Functions) {
         ListAiConversationsInput,
         { conversations: CopilotConversation[]; pendingActions: CopilotAction[] }
       >(functions, 'listAiConversations');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async createExpense(input: CreateExpenseInput): Promise<Expense> {
+      const payload = CreateExpenseInputSchema.parse(input);
+      const fn = httpsCallable<CreateExpenseInput, Expense>(functions, 'createExpense');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async voidExpense(input: VoidExpenseInput): Promise<Expense> {
+      const payload = VoidExpenseInputSchema.parse(input);
+      const fn = httpsCallable<VoidExpenseInput, Expense>(functions, 'voidExpense');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listExpenses(input: ListExpensesInput): Promise<Expense[]> {
+      const payload = ListExpensesInputSchema.parse(input);
+      const fn = httpsCallable<ListExpensesInput, Expense[]>(functions, 'listExpenses');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async createPurchaseOrder(input: CreatePurchaseOrderInput): Promise<PurchaseOrder> {
+      const payload = CreatePurchaseOrderInputSchema.parse(input);
+      const fn = httpsCallable<CreatePurchaseOrderInput, PurchaseOrder>(
+        functions,
+        'createPurchaseOrder',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async updatePurchaseOrderStatus(input: UpdatePurchaseOrderStatusInput): Promise<PurchaseOrder> {
+      const payload = UpdatePurchaseOrderStatusInputSchema.parse(input);
+      const fn = httpsCallable<UpdatePurchaseOrderStatusInput, PurchaseOrder>(
+        functions,
+        'updatePurchaseOrderStatus',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listPurchaseOrders(input: ListPurchaseOrdersInput): Promise<PurchaseOrder[]> {
+      const payload = ListPurchaseOrdersInputSchema.parse(input);
+      const fn = httpsCallable<ListPurchaseOrdersInput, PurchaseOrder[]>(
+        functions,
+        'listPurchaseOrders',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async recordSupplierPayment(
+      input: RecordSupplierPaymentInput,
+    ): Promise<{ payment: SupplierPayment; updatedPayableMinor: number }> {
+      const payload = RecordSupplierPaymentInputSchema.parse(input);
+      const fn = httpsCallable<
+        RecordSupplierPaymentInput,
+        { payment: SupplierPayment; updatedPayableMinor: number }
+      >(functions, 'recordSupplierPayment');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async getFinancialReport(
+      input: GetFinancialReportInput,
+    ): Promise<{ summary: FinancialReportSummary; csvContent: string; expenses: Expense[] }> {
+      const payload = GetFinancialReportInputSchema.parse(input);
+      const fn = httpsCallable<
+        GetFinancialReportInput,
+        { summary: FinancialReportSummary; csvContent: string; expenses: Expense[] }
+      >(functions, 'getFinancialReport');
       const res = await fn(payload);
       return res.data;
     },

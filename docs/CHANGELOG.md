@@ -44,3 +44,9 @@
 - Server-side Marathi/Hindi/Hinglish/English intent engine in `functions/src/ai/aiProvider.ts` (including Devanagari unit/script phonetic matching) and `copilotService.ts` (`proposeOrAnswerCopilot`, `reviseCopilotAction`, `confirmCopilotAction`, `cancelCopilotAction`, `listAiConversations`) with quota tracking and audit logging.
 - Read-only `aiConversations`, `aiActions`, and `aiUsage` Firestore rules + `aiActions` composite index.
 - Interactive AI Copilot & Voice-to-Ledger UIs in `apps/merchant-web` (`CopilotView`) and `apps/merchant-mobile` (`app/(tabs)/copilot.tsx`).
+
+## [0.7.0-phase6] - 2026-12-05
+### Added
+- Expenses, Purchase Orders (`draft -> approved -> received -> cancelled`), Supplier Payables settlement, and separate P&L vs Cash Flow domain calculators + formula-safe CSV generator in `@dukaan-niti/domain` and `@dukaan-niti/validation`.
+- Cloud Functions `createExpense`, `voidExpense`, `listExpenses`, `createPurchaseOrder`, `updatePurchaseOrderStatus`, `listPurchaseOrders`, `recordSupplierPayment`, and `getFinancialReport`.
+- Web `FinanceReportsView` (P&L, Cash Flow, Expenses, Supplier Settlement, PO lifecycle, CSV download) and Mobile `app/reports.tsx`.

@@ -111,6 +111,21 @@ service cloud.firestore {
         allow read: if isActiveMember(businessId);
         allow write: if false;
       }
+
+      match /expenses/{expenseId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
+
+      match /purchaseOrders/{poId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
+
+      match /supplierPayments/{paymentId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
     }
 
     // Default deny for inviteCodes, idempotency, and all unspecified collections

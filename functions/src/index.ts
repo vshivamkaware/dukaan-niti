@@ -6,10 +6,12 @@ import * as copilotService from './ai/copilotService.js';
 import * as billScannerService from './bill-scanner/billScannerService.js';
 import * as businessService from './businesses/businessService.js';
 import * as customerService from './customers/customerService.js';
+import * as expenseService from './expenses/expenseService.js';
 import * as inventoryService from './inventory/inventoryService.js';
 import * as ledgerService from './ledger/ledgerService.js';
 import { requireAuthActor } from './lib/auth.js';
 import { toHttpsError } from './lib/errors.js';
+import * as reportsService from './reports/reportsService.js';
 import * as salesService from './sales/salesService.js';
 import * as suppliersService from './suppliers/suppliersService.js';
 
@@ -183,4 +185,36 @@ export const cancelCopilotAction = wrapAuthedCallable((actor, data) =>
 
 export const listAiConversations = wrapAuthedCallable((actor, data) =>
   copilotService.listAiConversations(db, actor, data),
+);
+
+export const createExpense = wrapAuthedCallable((actor, data) =>
+  expenseService.createExpense(db, actor, data),
+);
+
+export const voidExpense = wrapAuthedCallable((actor, data) =>
+  expenseService.voidExpense(db, actor, data),
+);
+
+export const listExpenses = wrapAuthedCallable((actor, data) =>
+  expenseService.listExpenses(db, actor, data),
+);
+
+export const createPurchaseOrder = wrapAuthedCallable((actor, data) =>
+  suppliersService.createPurchaseOrder(db, actor, data),
+);
+
+export const updatePurchaseOrderStatus = wrapAuthedCallable((actor, data) =>
+  suppliersService.updatePurchaseOrderStatus(db, actor, data),
+);
+
+export const listPurchaseOrders = wrapAuthedCallable((actor, data) =>
+  suppliersService.listPurchaseOrders(db, actor, data),
+);
+
+export const recordSupplierPayment = wrapAuthedCallable((actor, data) =>
+  suppliersService.recordSupplierPayment(db, actor, data),
+);
+
+export const getFinancialReport = wrapAuthedCallable((actor, data) =>
+  reportsService.getFinancialReport(db, actor, data),
 );
