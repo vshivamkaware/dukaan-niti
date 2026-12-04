@@ -15,9 +15,14 @@
     "@dukaan-niti/domain": "workspace:*",
     "@dukaan-niti/localization": "workspace:*",
     "@dukaan-niti/ui-tokens": "workspace:*",
+    "@hookform/resolvers": "7.0.10",
+    "@tanstack/react-query": "5.108.4",
+    "lucide-react": "1.87.0",
     "next": "16.5.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-hook-form": "7.92.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@dukaan-niti/config": "workspace:*",

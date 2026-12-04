@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { formatUserFriendlyError } from '@dukaan-niti/api-client';
 import {
   CAMPAIGN_GOALS,
   formatInr,
@@ -12,6 +13,13 @@ import {
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
 import { getWebFirebase } from '../lib/firebase';
+
+const GOAL_LABELS: Record<CampaignGoal, string> = {
+  festival_offer: 'Festival & Seasonal Offer',
+  khata_reminder: 'Polite Khata Due Reminder',
+  new_stock: 'New Stock Arrival',
+  winback: 'Customer Winback Offer',
+};
 
 export function MarketingStudioView({
   language,
@@ -107,7 +115,7 @@ export function MarketingStudioView({
       );
       await loadCampaigns();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create campaign draft.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setBusy(false);
     }
@@ -137,7 +145,7 @@ export function MarketingStudioView({
         className="rounded-2xl border p-5"
         style={{ backgroundColor: colors.surface, borderColor: colors.border }}
       >
-        <h2 className="text-lg font-bold">Marketing Studio (Consent-Aware Drafts)</h2>
+        <h2 className="text-lg font-bold">{dict.navMarketing} (Consent-Aware Drafts)</h2>
         <p className="text-xs" style={{ color: colors.textSecondary }}>
           Only customers with explicit communication consent are included. Messages are prepared as
           drafts for manual WhatsApp/SMS sharing — never auto-sent.
@@ -176,7 +184,7 @@ export function MarketingStudioView({
           >
             {CAMPAIGN_GOALS.map((g) => (
               <option key={g} value={g}>
-                {g.replaceAll('_', ' ').toUpperCase()}
+                {GOAL_LABELS[g]}
               </option>
             ))}
           </select>

@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
 } from 'firebase/auth';
+import { formatUserFriendlyError } from '@dukaan-niti/api-client';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@dukaan-niti/domain';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
@@ -23,6 +25,7 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +51,7 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
       }
       await onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed. Please retry.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setSubmitting(false);
     }
@@ -57,7 +60,7 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 px-4 py-8">
       <section
-        className="rounded-2xl border p-5"
+        className="rounded-2xl border p-5 shadow-xs"
         style={{ backgroundColor: colors.surface, borderColor: colors.border }}
       >
         <p
@@ -81,7 +84,7 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
                 key={lang}
                 type="button"
                 onClick={() => onChangeLanguage(lang)}
-                className="min-h-11 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors"
+                className="min-h-11 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors"
                 style={{
                   backgroundColor: active ? colors.brandPrimary : colors.surface,
                   color: active ? colors.textOnBrand : colors.textPrimary,
@@ -99,30 +102,18 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
         className="rounded-2xl border p-6 shadow-xs"
         style={{ backgroundColor: colors.surface, borderColor: colors.border }}
       >
-        <h1 className="text-2xl font-bold">
-          {mode === 'signin' ? dict.signInTitle : dict.signUpTitle}
-        </h1>
-        <p className="mt-1 text-sm" style={{ color: colors.textSecondary }}>
-          {dict.tagline}
-        </p>
+        <div className="mb-4">
+          <h1 className="text-2xl font-bold" style={{ color: colors.brandPrimary }}>
+            {dict.appName}
+          </h1>
+          <p className="text-sm" style={{ color: colors.textSecondary }}>
+            {mode === 'signin' ? dict.signInTitle : dict.signUpTitle}
+          </p>
+        </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-xl border px-4 py-3 text-sm"
-            style={{
-              backgroundColor: colors.dangerSoft,
-              borderColor: colors.danger,
-              color: colors.danger,
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {mode === 'signup' && (
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
+            <label className="flex flex-col gap-1 text-sm font-medium">
               {dict.fullNameLabel}
               <input
                 type="text"
@@ -130,41 +121,66 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
                 minLength={2}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="min-h-11 rounded-xl border px-3.5 py-2 text-base"
-                style={{ borderColor: colors.border }}
+                placeholder="Ramesh Kulkarni"
+                className="min-h-11 rounded-xl border px-3.5 text-base"
+                style={{ borderColor: colors.border, backgroundColor: colors.surfaceSubtle }}
               />
             </label>
           )}
 
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          <label className="flex flex-col gap-1 text-sm font-medium">
             {dict.emailLabel}
             <input
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="min-h-11 rounded-xl border px-3.5 py-2 text-base"
-              style={{ borderColor: colors.border }}
+              placeholder="owner@pune-kirana.in"
+              className="min-h-11 rounded-xl border px-3.5 text-base"
+              style={{ borderColor: colors.border, backgroundColor: colors.surfaceSubtle }}
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          <label className="flex flex-col gap-1 text-sm font-medium">
             {dict.passwordLabel}
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="min-h-11 rounded-xl border px-3.5 py-2 text-base"
-              style={{ borderColor: colors.border }}
-            />
+            <div className="relative flex items-center">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="min-h-11 w-full rounded-xl border px-3.5 pr-11 text-base"
+                style={{ borderColor: colors.border, backgroundColor: colors.surfaceSubtle }}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2 rounded-lg p-2"
+                style={{ color: colors.textSecondary }}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </label>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl px-3 py-2 text-sm font-medium"
+              style={{ backgroundColor: colors.dangerSoft, color: colors.danger }}
+            >
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="mt-1 min-h-12 rounded-xl px-4 py-3 text-base font-semibold transition-opacity disabled:opacity-60"
+            className="mt-1 min-h-11 rounded-xl px-4 py-2.5 text-base font-semibold transition-opacity disabled:opacity-60"
             style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
           >
             {submitting
@@ -181,18 +197,23 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
             setError(null);
             setMode(mode === 'signin' ? 'signup' : 'signin');
           }}
-          className="mt-4 min-h-11 w-full text-center text-sm font-medium"
-          style={{ color: colors.brandPrimary }}
+          className="mt-4 w-full text-center text-sm font-semibold"
+          style={{ color: colors.brandAccent }}
         >
           {mode === 'signin' ? dict.switchToSignUp : dict.switchToSignIn}
         </button>
+      </section>
 
-        <div
-          className="mt-5 rounded-xl border p-4"
-          style={{ backgroundColor: colors.surfaceSubtle, borderColor: colors.border }}
-        >
-          <p className="text-xs font-semibold">{dict.permissionRationaleTitle}</p>
-          <p className="mt-1 text-xs leading-relaxed" style={{ color: colors.textSecondary }}>
+      <section
+        className="flex items-start gap-2.5 rounded-2xl border p-4 text-xs"
+        style={{ backgroundColor: colors.surfaceSubtle, borderColor: colors.border }}
+      >
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: colors.success }} />
+        <div>
+          <p className="font-semibold" style={{ color: colors.textPrimary }}>
+            {dict.permissionRationaleTitle}
+          </p>
+          <p className="mt-1 leading-5" style={{ color: colors.textSecondary }}>
             {dict.permissionRationaleBody}
           </p>
         </div>

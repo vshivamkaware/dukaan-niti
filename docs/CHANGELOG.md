@@ -62,3 +62,11 @@
 - Notification registration (`registerPushToken`) and live low-stock / Margin Guard / khata alerts (`listBusinessNotifications`, `markNotificationRead`) surfaced on Merchant Web overview & Mobile home dashboard.
 - Role-guarded Platform Admin Cloud Functions (`getPlatformOperatorContext`, `adminListTenants`, `adminUpdateTenantConfig`, `adminListAuditLogs`) and standalone `apps/platform-admin` Operations Console UI with tenant quota/suspension management and audit log feed.
 - End-to-end verification across `phase8-e2e.test.ts` (including Copilot quota exhaustion), `expo-doctor` `20/20`, and `docs/RELEASE_READINESS.md`.
+
+## [1.0.0-transformation] - 2026-12-05
+### Added
+- `apps/medusa-backend`: Genuine MedusaJS v2 backend (`@medusajs/medusa@2.23.2`) with 5 custom modules, PostgreSQL/PGlite wire server (`startEmbeddedPostgres`), transactional `runPosCheckoutWorkflow` and `confirmAiProposalWorkflow`, `@google/genai` Retail Intelligence Engine (`11` allowlisted tools + Marathi word numbers + Advisor insights), subscribers, scheduled expiry digest job, and Store/Merchant/Admin HTTP routes + `dev:local` server.
+- `packages/api-client`: `stripNullishDeep`, `invokeCallable`, `formatUserFriendlyError`, and `createMedusaApiClient`.
+- `apps/merchant-web`: Migrated to App Router (`/`, `/pos`, `/inventory`, `/khata`, `/suppliers`, `/copilot`, `/reports`, `/marketing`, `/settings`) with `@tanstack/react-query`, `react-hook-form` + `zod`, 7-day Sales vs. Expenses SVG chart, 2-column POS Cash Register, scannable Inventory Data Table, Supplier bill image file picker, localized Marathi/Hindi/Hinglish/English categories/business types/tax modes, and overflow fixes.
+- `apps/platform-admin`: Upgraded login form, server fail-closed Unauthorized screen, subscription plan controls, and AI telemetry metrics.
+- `apps/merchant-mobile`: Persistent `AsyncStorage` offline queue (`src/lib/offlineStorage.ts`), Zustand POS store (`src/store/posStore.ts`), `expo-camera` barcode scanner modal, `expo-image-picker` bill photo capture, `expo-notifications` token registration, and home quick actions + floating Copilot FAB.

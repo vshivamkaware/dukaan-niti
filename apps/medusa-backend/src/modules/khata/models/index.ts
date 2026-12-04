@@ -1,0 +1,55 @@
+import { model } from '@medusajs/framework/utils';
+
+export const KhataAccount = model.define('khata_account', {
+  id: model.id().primaryKey(),
+  business_id: model.text(),
+  name: model.text(),
+  normalized_name: model.text(),
+  phone_e164: model.text().nullable(),
+  preferred_language: model.text().default('mr'),
+  communication_consent: model.boolean().default(false),
+  credit_limit_minor: model.number().default(0),
+  balance_projection_minor: model.number().default(0),
+  last_marketing_draft_at: model.text().nullable(),
+  status: model.text().default('active'),
+});
+
+export const KhataLedgerEntry = model.define('khata_ledger_entry', {
+  id: model.id().primaryKey(),
+  business_id: model.text(),
+  customer_id: model.text(),
+  customer_name: model.text(),
+  event_type: model.text(),
+  source_type: model.text(),
+  source_id: model.text(),
+  amount_minor: model.number(),
+  direction: model.text(),
+  occurred_at: model.text(),
+  created_by: model.text(),
+  reversal_of_event_id: model.text().nullable(),
+  reason: model.text().nullable(),
+  idempotency_key: model.text(),
+});
+
+export const RetailSaleRecord = model.define('retail_sale_record', {
+  id: model.id().primaryKey(),
+  business_id: model.text(),
+  medusa_order_id: model.text().nullable(),
+  receipt_number: model.text(),
+  customer_id: model.text().nullable(),
+  customer_name: model.text().nullable(),
+  items_json: model.json(),
+  subtotal_minor: model.number(),
+  discount_minor: model.number().default(0),
+  tax_minor: model.number().default(0),
+  grand_total_minor: model.number(),
+  paid_minor: model.number(),
+  credit_minor: model.number().default(0),
+  estimated_cogs_minor: model.number(),
+  estimated_gross_profit_minor: model.number(),
+  tenders_json: model.json(),
+  status: model.text().default('posted'),
+  reversal_reason: model.text().nullable(),
+  idempotency_key: model.text(),
+  created_by: model.text(),
+});

@@ -223,12 +223,26 @@ export function getFirebaseClient(env: FirebaseClientEnv): FirebaseClientService
   const db = getFirestore(app);
   const functions = getFunctions(app, 'asia-south1');
 
-  if (env.useEmulator && !emulatorsConnected) {
+  const g = globalThis as typeof globalThis & { __dukaanNitiEmulatorsConnected?: boolean };
+  if (env.useEmulator && !emulatorsConnected && !g.__dukaanNitiEmulatorsConnected) {
     const host = env.emulatorHost?.trim() || '127.0.0.1';
-    connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
-    connectFirestoreEmulator(db, host, 8080);
-    connectFunctionsEmulator(functions, host, 5001);
+    try {
+      connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+    } catch {
+      // Auth emulator already attached across HMR reload.
+    }
+    try {
+      connectFirestoreEmulator(db, host, 8080);
+    } catch {
+      // Firestore emulator already attached.
+    }
+    try {
+      connectFunctionsEmulator(functions, host, 5001);
+    } catch {
+      // Functions emulator already attached.
+    }
     emulatorsConnected = true;
+    g.__dukaanNitiEmulatorsConnected = true;
   }
 
   return { app, auth, db, functions };
@@ -251,198 +265,206 @@ export async function signOutClient(auth: Auth): Promise<void> {
   return signOut(auth);
 }
 
+/**
+ * Recursively omit null/undefined object keys before Zod validation and Cloud Functions serialization.
+ * Firebase `httpsCallable` serializes explicit `null` values verbatim, which fails `.optional()` fields on the server.
+ */
+export function stripNullishDeep<T>(value: T): T {
+  if (value === null || value === undefined) {
+    return undefined as T;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => stripNullishDeep(item))
+      .filter((item) => item !== undefined) as unknown as T;
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      if (entry === null || entry === undefined) {
+        continue;
+      }
+      const cleaned = stripNullishDeep(entry);
+      if (cleaned !== undefined) {
+        out[key] = cleaned;
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+/**
+ * Convert raw Zod JSON arrays and Firebase callable errors into readable user-facing messages.
+ */
+export function formatUserFriendlyError(err: unknown): string {
+  const rawMessage = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  const trimmed = rawMessage.trim();
+  if (!trimmed) {
+    return 'Something went wrong. Please check your connection and try again.';
+  }
+
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    try {
+      const issues = JSON.parse(trimmed) as Array<{ path?: string[]; message?: string }>;
+      if (Array.isArray(issues) && issues.length > 0) {
+        const first = issues[0];
+        const field = first?.path?.filter(Boolean).join('.');
+        if (first?.message) {
+          return field ? `${field}: ${first.message}` : first.message;
+        }
+      }
+    } catch {
+      // Fall back to regular error parsing below.
+    }
+  }
+
+  const normalized = trimmed
+    .replace(/^FirebaseError:\s*/i, '')
+    .replace(/^functions\/[a-z-]+:\s*/i, '')
+    .replace(/\s*\(functions\/[a-z-]+\)\.?$/i, '')
+    .trim();
+
+  const lower = normalized.toLowerCase();
+  if (lower.includes('unauthenticated') || lower.includes('auth-invalid')) {
+    return 'Please sign in again to continue.';
+  }
+  if (lower.includes('permission-denied') || lower.includes('platform operator access required')) {
+    return normalized || 'You do not have permission to perform this action.';
+  }
+  if (lower.includes('resource-exhausted') || lower.includes('quota')) {
+    return 'Daily AI or request limit reached. Please retry shortly or confirm manually.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('network')) {
+    return 'Network unavailable. Changes will sync automatically once online.';
+  }
+  return normalized || 'Request could not be completed. Please try again.';
+}
+
+async function invokeCallable<TInput, TOutput>(
+  functions: Functions,
+  name: string,
+  schema: { parse: (val: unknown) => TInput },
+  rawInput: TInput,
+): Promise<TOutput> {
+  const cleaned = stripNullishDeep(rawInput);
+  const payload = stripNullishDeep(schema.parse(cleaned));
+  const fn = httpsCallable<TInput, TOutput>(functions, name);
+  const res = await fn(payload);
+  return res.data;
+}
+
 export function createMerchantApiClient(functions: Functions) {
   return {
     async upsertUserProfile(input: UpsertUserProfileInput): Promise<UserProfile> {
-      const payload = UpsertUserProfileInputSchema.parse(input);
-      const fn = httpsCallable<UpsertUserProfileInput, UserProfile>(functions, 'upsertUserProfile');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'upsertUserProfile', UpsertUserProfileInputSchema, input);
     },
 
     async createBusiness(
       input: CreateBusinessInput,
     ): Promise<{ business: Business; membership: BusinessMember }> {
-      const payload = CreateBusinessInputSchema.parse(input);
-      const fn = httpsCallable<
-        CreateBusinessInput,
-        { business: Business; membership: BusinessMember }
-      >(functions, 'createBusiness');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'createBusiness', CreateBusinessInputSchema, input);
     },
 
     async bootstrapDemoBusiness(
       input: BootstrapDemoBusinessInput,
     ): Promise<{ business: Business; membership: BusinessMember }> {
-      const payload = BootstrapDemoBusinessInputSchema.parse(input);
-      const fn = httpsCallable<
-        BootstrapDemoBusinessInput,
-        { business: Business; membership: BusinessMember }
-      >(functions, 'bootstrapDemoBusiness');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(
+        functions,
+        'bootstrapDemoBusiness',
+        BootstrapDemoBusinessInputSchema,
+        input,
+      );
     },
 
     async updateShopProfile(input: UpdateShopProfileInput): Promise<Business> {
-      const payload = UpdateShopProfileInputSchema.parse(input);
-      const fn = httpsCallable<UpdateShopProfileInput, Business>(functions, 'updateShopProfile');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'updateShopProfile', UpdateShopProfileInputSchema, input);
     },
 
     async inviteStaff(input: InviteStaffInput): Promise<StaffInvite> {
-      const payload = InviteStaffInputSchema.parse(input);
-      const fn = httpsCallable<InviteStaffInput, StaffInvite>(functions, 'inviteStaff');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'inviteStaff', InviteStaffInputSchema, input);
     },
 
     async acceptStaffInvite(
       input: AcceptStaffInviteInput,
     ): Promise<{ businessId: string; membership: BusinessMember }> {
-      const payload = AcceptStaffInviteInputSchema.parse(input);
-      const fn = httpsCallable<
-        AcceptStaffInviteInput,
-        { businessId: string; membership: BusinessMember }
-      >(functions, 'acceptStaffInvite');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'acceptStaffInvite', AcceptStaffInviteInputSchema, input);
     },
 
     async updateMemberRole(input: UpdateMemberRoleInput): Promise<BusinessMember> {
-      const payload = UpdateMemberRoleInputSchema.parse(input);
-      const fn = httpsCallable<UpdateMemberRoleInput, BusinessMember>(
-        functions,
-        'updateMemberRole',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'updateMemberRole', UpdateMemberRoleInputSchema, input);
     },
 
     async revokeMember(input: RevokeMemberInput): Promise<BusinessMember> {
-      const payload = RevokeMemberInputSchema.parse(input);
-      const fn = httpsCallable<RevokeMemberInput, BusinessMember>(functions, 'revokeMember');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'revokeMember', RevokeMemberInputSchema, input);
     },
 
     async getBusinessContext(input: GetBusinessContextInput = {}): Promise<BusinessContextPayload> {
-      const payload = GetBusinessContextInputSchema.parse(input);
-      const fn = httpsCallable<GetBusinessContextInput, BusinessContextPayload>(
-        functions,
-        'getBusinessContext',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'getBusinessContext', GetBusinessContextInputSchema, input);
     },
 
     async upsertProduct(input: UpsertProductInput): Promise<Product> {
-      const payload = UpsertProductInputSchema.parse(input);
-      const fn = httpsCallable<UpsertProductInput, Product>(functions, 'upsertProduct');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'upsertProduct', UpsertProductInputSchema, input);
     },
 
     async adjustStock(
       input: AdjustStockInput,
     ): Promise<{ product: Product; movement: InventoryMovement }> {
-      const payload = AdjustStockInputSchema.parse(input);
-      const fn = httpsCallable<AdjustStockInput, { product: Product; movement: InventoryMovement }>(
-        functions,
-        'adjustStock',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'adjustStock', AdjustStockInputSchema, input);
     },
 
     async listProducts(
       input: ListProductsInput,
     ): Promise<{ items: Product[]; nextCursorId: string | null }> {
-      const payload = ListProductsInputSchema.parse(input);
-      const fn = httpsCallable<
-        ListProductsInput,
-        { items: Product[]; nextCursorId: string | null }
-      >(functions, 'listProducts');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listProducts', ListProductsInputSchema, input);
     },
 
     async listProductMovements(input: ListProductMovementsInput): Promise<InventoryMovement[]> {
-      const payload = ListProductMovementsInputSchema.parse(input);
-      const fn = httpsCallable<ListProductMovementsInput, InventoryMovement[]>(
+      return invokeCallable(
         functions,
         'listProductMovements',
+        ListProductMovementsInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async importProductsCsv(input: ImportProductsCsvInput): Promise<{ importedCount: number }> {
-      const payload = ImportProductsCsvInputSchema.parse(input);
-      const fn = httpsCallable<ImportProductsCsvInput, { importedCount: number }>(
-        functions,
-        'importProductsCsv',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'importProductsCsv', ImportProductsCsvInputSchema, input);
     },
 
     async upsertCustomer(input: UpsertCustomerInput): Promise<Customer> {
-      const payload = UpsertCustomerInputSchema.parse(input);
-      const fn = httpsCallable<UpsertCustomerInput, Customer>(functions, 'upsertCustomer');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'upsertCustomer', UpsertCustomerInputSchema, input);
     },
 
     async listCustomers(input: ListCustomersInput): Promise<Customer[]> {
-      const payload = ListCustomersInputSchema.parse(input);
-      const fn = httpsCallable<ListCustomersInput, Customer[]>(functions, 'listCustomers');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listCustomers', ListCustomersInputSchema, input);
     },
 
     async createSale(input: CreateSaleInput): Promise<{ sale: Sale; invoice: Invoice }> {
-      const payload = CreateSaleInputSchema.parse(input);
-      const fn = httpsCallable<CreateSaleInput, { sale: Sale; invoice: Invoice }>(
-        functions,
-        'createSale',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'createSale', CreateSaleInputSchema, input);
     },
 
     async reverseSale(input: ReverseSaleInput): Promise<Sale> {
-      const payload = ReverseSaleInputSchema.parse(input);
-      const fn = httpsCallable<ReverseSaleInput, Sale>(functions, 'reverseSale');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'reverseSale', ReverseSaleInputSchema, input);
     },
 
     async listSales(input: ListSalesInput): Promise<Sale[]> {
-      const payload = ListSalesInputSchema.parse(input);
-      const fn = httpsCallable<ListSalesInput, Sale[]>(functions, 'listSales');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listSales', ListSalesInputSchema, input);
     },
 
     async recordCustomerPayment(
       input: RecordCustomerPaymentInput,
     ): Promise<{ event: LedgerEvent; updatedBalanceMinor: number }> {
-      const payload = RecordCustomerPaymentInputSchema.parse(input);
-      const fn = httpsCallable<
-        RecordCustomerPaymentInput,
-        { event: LedgerEvent; updatedBalanceMinor: number }
-      >(functions, 'recordCustomerPayment');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(
+        functions,
+        'recordCustomerPayment',
+        RecordCustomerPaymentInputSchema,
+        input,
+      );
     },
 
     async listLedgerEvents(input: ListLedgerEventsInput): Promise<LedgerEvent[]> {
-      const payload = ListLedgerEventsInputSchema.parse(input);
-      const fn = httpsCallable<ListLedgerEventsInput, LedgerEvent[]>(functions, 'listLedgerEvents');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listLedgerEvents', ListLedgerEventsInputSchema, input);
     },
 
     async reconcileCustomerBalance(input: ReconcileCustomerBalanceInput): Promise<{
@@ -451,59 +473,37 @@ export function createMerchantApiClient(functions: Functions) {
       authoritativeMinor: number;
       inSync: boolean;
     }> {
-      const payload = ReconcileCustomerBalanceInputSchema.parse(input);
-      const fn = httpsCallable<
-        ReconcileCustomerBalanceInput,
-        {
-          customerId: string;
-          projectedMinor: number;
-          authoritativeMinor: number;
-          inSync: boolean;
-        }
-      >(functions, 'reconcileCustomerBalance');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(
+        functions,
+        'reconcileCustomerBalance',
+        ReconcileCustomerBalanceInputSchema,
+        input,
+      );
     },
 
     async upsertSupplier(input: UpsertSupplierInput): Promise<Supplier> {
-      const payload = UpsertSupplierInputSchema.parse(input);
-      const fn = httpsCallable<UpsertSupplierInput, Supplier>(functions, 'upsertSupplier');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'upsertSupplier', UpsertSupplierInputSchema, input);
     },
 
     async listSuppliers(input: ListSuppliersInput): Promise<Supplier[]> {
-      const payload = ListSuppliersInputSchema.parse(input);
-      const fn = httpsCallable<ListSuppliersInput, Supplier[]>(functions, 'listSuppliers');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listSuppliers', ListSuppliersInputSchema, input);
     },
 
     async scanSupplierBill(input: ScanSupplierBillInput): Promise<SupplierBill> {
-      const payload = ScanSupplierBillInputSchema.parse(input);
-      const fn = httpsCallable<ScanSupplierBillInput, SupplierBill>(functions, 'scanSupplierBill');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'scanSupplierBill', ScanSupplierBillInputSchema, input);
     },
 
     async confirmSupplierBill(input: ConfirmSupplierBillInput): Promise<SupplierBill> {
-      const payload = ConfirmSupplierBillInputSchema.parse(input);
-      const fn = httpsCallable<ConfirmSupplierBillInput, SupplierBill>(
+      return invokeCallable(
         functions,
         'confirmSupplierBill',
+        ConfirmSupplierBillInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async listSupplierBills(input: ListSupplierBillsInput): Promise<SupplierBill[]> {
-      const payload = ListSupplierBillsInputSchema.parse(input);
-      const fn = httpsCallable<ListSupplierBillsInput, SupplierBill[]>(
-        functions,
-        'listSupplierBills',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listSupplierBills', ListSupplierBillsInputSchema, input);
     },
 
     async proposeOrAnswerCopilot(input: ProposeCopilotInput): Promise<{
@@ -512,201 +512,146 @@ export function createMerchantApiClient(functions: Functions) {
       quota: { used: number; limit: number };
       readOnlyData?: Record<string, unknown>;
     }> {
-      const payload = ProposeCopilotInputSchema.parse(input);
-      const fn = httpsCallable<
-        ProposeCopilotInput,
-        {
-          conversation: CopilotConversation;
-          action: CopilotAction | null;
-          quota: { used: number; limit: number };
-          readOnlyData?: Record<string, unknown>;
-        }
-      >(functions, 'proposeOrAnswerCopilot');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'proposeOrAnswerCopilot', ProposeCopilotInputSchema, input);
     },
 
     async reviseCopilotAction(input: ReviseCopilotActionInput): Promise<CopilotAction> {
-      const payload = ReviseCopilotActionInputSchema.parse(input);
-      const fn = httpsCallable<ReviseCopilotActionInput, CopilotAction>(
+      return invokeCallable(
         functions,
         'reviseCopilotAction',
+        ReviseCopilotActionInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async confirmCopilotAction(input: ConfirmCopilotActionInput): Promise<CopilotAction> {
-      const payload = ConfirmCopilotActionInputSchema.parse(input);
-      const fn = httpsCallable<ConfirmCopilotActionInput, CopilotAction>(
+      return invokeCallable(
         functions,
         'confirmCopilotAction',
+        ConfirmCopilotActionInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async cancelCopilotAction(input: CancelCopilotActionInput): Promise<CopilotAction> {
-      const payload = CancelCopilotActionInputSchema.parse(input);
-      const fn = httpsCallable<CancelCopilotActionInput, CopilotAction>(
+      return invokeCallable(
         functions,
         'cancelCopilotAction',
+        CancelCopilotActionInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async listAiConversations(
       input: ListAiConversationsInput,
     ): Promise<{ conversations: CopilotConversation[]; pendingActions: CopilotAction[] }> {
-      const payload = ListAiConversationsInputSchema.parse(input);
-      const fn = httpsCallable<
-        ListAiConversationsInput,
-        { conversations: CopilotConversation[]; pendingActions: CopilotAction[] }
-      >(functions, 'listAiConversations');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(
+        functions,
+        'listAiConversations',
+        ListAiConversationsInputSchema,
+        input,
+      );
     },
 
     async createExpense(input: CreateExpenseInput): Promise<Expense> {
-      const payload = CreateExpenseInputSchema.parse(input);
-      const fn = httpsCallable<CreateExpenseInput, Expense>(functions, 'createExpense');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'createExpense', CreateExpenseInputSchema, input);
     },
 
     async voidExpense(input: VoidExpenseInput): Promise<Expense> {
-      const payload = VoidExpenseInputSchema.parse(input);
-      const fn = httpsCallable<VoidExpenseInput, Expense>(functions, 'voidExpense');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'voidExpense', VoidExpenseInputSchema, input);
     },
 
     async listExpenses(input: ListExpensesInput): Promise<Expense[]> {
-      const payload = ListExpensesInputSchema.parse(input);
-      const fn = httpsCallable<ListExpensesInput, Expense[]>(functions, 'listExpenses');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listExpenses', ListExpensesInputSchema, input);
     },
 
     async createPurchaseOrder(input: CreatePurchaseOrderInput): Promise<PurchaseOrder> {
-      const payload = CreatePurchaseOrderInputSchema.parse(input);
-      const fn = httpsCallable<CreatePurchaseOrderInput, PurchaseOrder>(
+      return invokeCallable(
         functions,
         'createPurchaseOrder',
+        CreatePurchaseOrderInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async updatePurchaseOrderStatus(input: UpdatePurchaseOrderStatusInput): Promise<PurchaseOrder> {
-      const payload = UpdatePurchaseOrderStatusInputSchema.parse(input);
-      const fn = httpsCallable<UpdatePurchaseOrderStatusInput, PurchaseOrder>(
+      return invokeCallable(
         functions,
         'updatePurchaseOrderStatus',
+        UpdatePurchaseOrderStatusInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async listPurchaseOrders(input: ListPurchaseOrdersInput): Promise<PurchaseOrder[]> {
-      const payload = ListPurchaseOrdersInputSchema.parse(input);
-      const fn = httpsCallable<ListPurchaseOrdersInput, PurchaseOrder[]>(
-        functions,
-        'listPurchaseOrders',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listPurchaseOrders', ListPurchaseOrdersInputSchema, input);
     },
 
     async recordSupplierPayment(
       input: RecordSupplierPaymentInput,
     ): Promise<{ payment: SupplierPayment; updatedPayableMinor: number }> {
-      const payload = RecordSupplierPaymentInputSchema.parse(input);
-      const fn = httpsCallable<
-        RecordSupplierPaymentInput,
-        { payment: SupplierPayment; updatedPayableMinor: number }
-      >(functions, 'recordSupplierPayment');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(
+        functions,
+        'recordSupplierPayment',
+        RecordSupplierPaymentInputSchema,
+        input,
+      );
     },
 
     async getFinancialReport(
       input: GetFinancialReportInput,
     ): Promise<{ summary: FinancialReportSummary; csvContent: string; expenses: Expense[] }> {
-      const payload = GetFinancialReportInputSchema.parse(input);
-      const fn = httpsCallable<
-        GetFinancialReportInput,
-        { summary: FinancialReportSummary; csvContent: string; expenses: Expense[] }
-      >(functions, 'getFinancialReport');
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'getFinancialReport', GetFinancialReportInputSchema, input);
     },
 
     async createCampaignDraft(input: CreateCampaignDraftInput): Promise<MarketingCampaign> {
-      const payload = CreateCampaignDraftInputSchema.parse(input);
-      const fn = httpsCallable<CreateCampaignDraftInput, MarketingCampaign>(
+      return invokeCallable(
         functions,
         'createCampaignDraft',
+        CreateCampaignDraftInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async markCampaignRecipientShared(
       input: MarkCampaignRecipientSharedInput,
     ): Promise<MarketingCampaign> {
-      const payload = MarkCampaignRecipientSharedInputSchema.parse(input);
-      const fn = httpsCallable<MarkCampaignRecipientSharedInput, MarketingCampaign>(
+      return invokeCallable(
         functions,
         'markCampaignRecipientShared',
+        MarkCampaignRecipientSharedInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async listCampaignDrafts(input: ListCampaignDraftsInput): Promise<MarketingCampaign[]> {
-      const payload = ListCampaignDraftsInputSchema.parse(input);
-      const fn = httpsCallable<ListCampaignDraftsInput, MarketingCampaign[]>(
-        functions,
-        'listCampaignDrafts',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'listCampaignDrafts', ListCampaignDraftsInputSchema, input);
     },
 
     async registerPushToken(input: RegisterPushTokenInput): Promise<PushTokenRegistration> {
-      const payload = RegisterPushTokenInputSchema.parse(input);
-      const fn = httpsCallable<RegisterPushTokenInput, PushTokenRegistration>(
-        functions,
-        'registerPushToken',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'registerPushToken', RegisterPushTokenInputSchema, input);
     },
 
     async listBusinessNotifications(
       input: ListNotificationsInput,
     ): Promise<BusinessNotification[]> {
-      const payload = ListNotificationsInputSchema.parse(input);
-      const fn = httpsCallable<ListNotificationsInput, BusinessNotification[]>(
+      return invokeCallable(
         functions,
         'listBusinessNotifications',
+        ListNotificationsInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async markNotificationRead(
       input: MarkNotificationReadInput,
     ): Promise<{ id: string; read: boolean }> {
-      const payload = MarkNotificationReadInputSchema.parse(input);
-      const fn = httpsCallable<MarkNotificationReadInput, { id: string; read: boolean }>(
+      return invokeCallable(
         functions,
         'markNotificationRead',
+        MarkNotificationReadInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async getPlatformOperatorContext(): Promise<{ operator: PlatformRoleRecord }> {
@@ -719,37 +664,25 @@ export function createMerchantApiClient(functions: Functions) {
     },
 
     async adminListTenants(input: AdminListTenantsInput): Promise<PlatformTenantSummary[]> {
-      const payload = AdminListTenantsInputSchema.parse(input);
-      const fn = httpsCallable<AdminListTenantsInput, PlatformTenantSummary[]>(
-        functions,
-        'adminListTenants',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'adminListTenants', AdminListTenantsInputSchema, input);
     },
 
     async adminUpdateTenantConfig(
       input: AdminUpdateTenantConfigInput,
     ): Promise<PlatformTenantSummary> {
-      const payload = AdminUpdateTenantConfigInputSchema.parse(input);
-      const fn = httpsCallable<AdminUpdateTenantConfigInput, PlatformTenantSummary>(
+      return invokeCallable(
         functions,
         'adminUpdateTenantConfig',
+        AdminUpdateTenantConfigInputSchema,
+        input,
       );
-      const res = await fn(payload);
-      return res.data;
     },
 
     async adminListAuditLogs(input: AdminListAuditLogsInput): Promise<PlatformAuditRecord[]> {
-      const payload = AdminListAuditLogsInputSchema.parse(input);
-      const fn = httpsCallable<AdminListAuditLogsInput, PlatformAuditRecord[]>(
-        functions,
-        'adminListAuditLogs',
-      );
-      const res = await fn(payload);
-      return res.data;
+      return invokeCallable(functions, 'adminListAuditLogs', AdminListAuditLogsInputSchema, input);
     },
   };
 }
 
 export * from './offlineQueue.js';
+export * from './medusaClient.js';

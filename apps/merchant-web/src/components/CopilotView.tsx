@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Mic, Send } from 'lucide-react';
+import { formatUserFriendlyError } from '@dukaan-niti/api-client';
 import {
   formatInr,
   type BusinessMember,
@@ -60,7 +62,7 @@ export function CopilotView({
         setActiveConvId(data.conversations[0]?.id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load AI Copilot conversations.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -101,9 +103,51 @@ export function CopilotView({
         setFeedback('Draft prepared. Review carefully and confirm before posting.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Copilot request failed.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setBusy(false);
+    }
+  }
+
+  function handleVoiceToggle() {
+    const next = !recordingSim;
+    setRecordingSim(next);
+    setMode(next ? 'voice_transcript' : 'text');
+    if (next && typeof window !== 'undefined') {
+      const win = window as unknown as {
+        SpeechRecognition?: new () => {
+          lang: string;
+          onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+          onerror: () => void;
+          start: () => void;
+        };
+        webkitSpeechRecognition?: new () => {
+          lang: string;
+          onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+          onerror: () => void;
+          start: () => void;
+        };
+      };
+      const RecognitionCtor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+      if (RecognitionCtor) {
+        try {
+          const rec = new RecognitionCtor();
+          rec.lang = language === 'mr' ? 'mr-IN' : language === 'hi' ? 'hi-IN' : 'en-IN';
+          rec.onresult = (ev) => {
+            const txt = ev.results?.[0]?.[0]?.transcript;
+            if (txt) setUtterance(txt);
+            setRecordingSim(false);
+          };
+          rec.onerror = () => setRecordingSim(false);
+          rec.start();
+          return;
+        } catch {
+          // Fall back to sample transcript prompt below.
+        }
+      }
+    }
+    if (next && !utterance.trim()) {
+      setUtterance(SAMPLE_COMMANDS[language][0] ?? '');
     }
   }
 
@@ -276,22 +320,16 @@ export function CopilotView({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  const next = !recordingSim;
-                  setRecordingSim(next);
-                  setMode(next ? 'voice_transcript' : 'text');
-                  if (next && !utterance.trim()) {
-                    setUtterance(SAMPLE_COMMANDS[language][0] ?? '');
-                  }
-                }}
-                className="min-h-10 rounded-xl border px-3 text-xs font-semibold"
+                onClick={handleVoiceToggle}
+                className="flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold"
                 style={{
                   borderColor: recordingSim ? colors.brandPrimary : colors.border,
                   backgroundColor: recordingSim ? colors.brandSoft : colors.surfaceSubtle,
                   color: recordingSim ? colors.brandPrimary : colors.textPrimary,
                 }}
               >
-                {recordingSim ? 'Voice Transcript Mode: ON' : 'Voice Transcript Mode'}
+                <Mic className="h-3.5 w-3.5" />
+                {recordingSim ? 'Voice Transcript Mode: ON' : 'Voice Input'}
               </button>
               <button
                 type="button"
@@ -312,9 +350,10 @@ export function CopilotView({
             type="button"
             disabled={busy || !utterance.trim()}
             onClick={() => void handleSend()}
-            className="min-h-11 self-start rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
+            className="flex min-h-11 items-center gap-1.5 self-start rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
             style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
           >
+            <Send className="h-4 w-4" />
             {busy ? dict.loadingLabel : 'Analyze / Draft'}
           </button>
         </div>

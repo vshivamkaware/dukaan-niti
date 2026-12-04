@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import { Stack } from 'expo-router';
-import { createIdempotencyKey } from '@dukaan-niti/api-client';
+import { createIdempotencyKey, formatUserFriendlyError } from '@dukaan-niti/api-client';
 import { formatInr, rupeesToPaise, type Product, type SupplierBill } from '@dukaan-niti/domain';
 import { colors, radii, spacing, touchTargets, typography } from '@dukaan-niti/ui-tokens';
 import { useMerchantSession } from '../src/context/MerchantSessionContext';
@@ -16,15 +17,24 @@ export default function MobileBillScannerScreen() {
   const [billText, setBillText] = useState(
     'Supplier: Pune Agro Traders\nBill: INV-101\nIndrayani Rice, 10 kg, 66.00',
   );
+  const [billPhotoUri, setBillPhotoUri] = useState<string | null>(null);
   const [scanned, setScanned] = useState<SupplierBill | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadProducts = useCallback(async () => {
     if (!business) return;
-    const { api } = getMobileFirebase();
-    const res = await api.listProducts({ businessId: business.id, lowStockOnly: false, limit: 50 });
-    setProducts(res.items);
+    try {
+      const { api } = getMobileFirebase();
+      const res = await api.listProducts({
+        businessId: business.id,
+        lowStockOnly: false,
+        limit: 50,
+      });
+      setProducts(res.items);
+    } catch (err) {
+      setError(formatUserFriendlyError(err));
+    }
   }, [business]);
 
   useEffect(() => {
@@ -41,6 +51,37 @@ export default function MobileBillScannerScreen() {
 
   if (!business) return null;
 
+  async function handlePickBillPhoto(fromCamera: boolean) {
+    setError(null);
+    if (fromCamera) {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setError('Camera access is needed to snap a supplier bill.');
+        return;
+      }
+      const res = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.75,
+      });
+      if (!res.canceled && res.assets[0]) {
+        setBillPhotoUri(res.assets[0].uri);
+      }
+    } else {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setError('Photo library access is needed to pick a bill image.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.75,
+      });
+      if (!res.canceled && res.assets[0]) {
+        setBillPhotoUri(res.assets[0].uri);
+      }
+    }
+  }
+
   async function handleScan() {
     if (!business) return;
     setError(null);
@@ -50,11 +91,11 @@ export default function MobileBillScannerScreen() {
       const bill = await api.scanSupplierBill({
         businessId: business.id,
         rawBillText: billText.trim(),
-        mimeType: 'text/plain',
+        mimeType: billPhotoUri ? 'image/jpeg' : 'text/plain',
       });
       setScanned(bill);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Scan failed.');
+      setError(formatUserFriendlyError(err));
     }
   }
 
@@ -80,10 +121,11 @@ export default function MobileBillScannerScreen() {
         idempotencyKey: createIdempotencyKey('mob_bill_conf'),
       });
       setScanned(null);
+      setBillPhotoUri(null);
       setFeedback('Supplier bill confirmed and stock updated.');
       await refreshContext(business.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Confirm failed.');
+      setError(formatUserFriendlyError(err));
     }
   }
 
@@ -93,6 +135,19 @@ export default function MobileBillScannerScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         {feedback && <Text style={styles.successText}>{feedback}</Text>}
         {error && <Text style={styles.errorText}>{error}</Text>}
+
+        <View style={styles.photoRow}>
+          <Pressable onPress={() => void handlePickBillPhoto(true)} style={styles.photoBtn}>
+            <Text style={styles.photoBtnText}>Take Bill Photo</Text>
+          </Pressable>
+          <Pressable onPress={() => void handlePickBillPhoto(false)} style={styles.photoBtn}>
+            <Text style={styles.photoBtnText}>Pick from Gallery</Text>
+          </Pressable>
+        </View>
+
+        {billPhotoUri && (
+          <Image source={{ uri: billPhotoUri }} style={styles.previewImg} resizeMode="contain" />
+        )}
 
         <TextInput
           multiline
@@ -138,6 +193,26 @@ export default function MobileBillScannerScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.surfaceSubtle },
   container: { padding: spacing.md, gap: spacing.sm },
+  photoRow: { flexDirection: 'row', gap: spacing.xs },
+  photoBtn: {
+    flex: 1,
+    minHeight: touchTargets.minimumDp,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+    backgroundColor: colors.brandSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoBtnText: { color: colors.brandPrimary, fontWeight: '700', fontSize: typography.captionSize },
+  previewImg: {
+    width: '100%',
+    height: 160,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   textarea: {
     minHeight: 110,
     borderWidth: 1,

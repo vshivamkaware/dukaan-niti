@@ -1,4 +1,10 @@
-import type { BusinessRole, SupportedLanguage } from '@dukaan-niti/domain';
+import type {
+  BusinessRole,
+  BusinessType,
+  ProductCategory,
+  SupportedLanguage,
+  TaxMode,
+} from '@dukaan-niti/domain';
 
 export interface TranslationDictionary {
   appName: string;
@@ -17,6 +23,9 @@ export interface TranslationDictionary {
   navCopilot: string;
   navInventory: string;
   navKhata: string;
+  navSuppliers: string;
+  navReports: string;
+  navMarketing: string;
   navMore: string;
   // Auth & profile
   signInTitle: string;
@@ -105,9 +114,15 @@ export interface TranslationDictionary {
   khataDueListTitle: string;
   recordPaymentButton: string;
   reverseSaleButton: string;
+  editProductButton: string;
+  subtotalLabel: string;
+  gstTaxLabel: string;
   receiptTitle: string;
   reminderDraftButton: string;
   roles: Record<BusinessRole, string>;
+  categories: Record<ProductCategory, string>;
+  businessTypes: Record<BusinessType, string>;
+  taxModes: Record<TaxMode, string>;
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
@@ -129,6 +144,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navCopilot: 'Copilot',
     navInventory: 'Inventory',
     navKhata: 'Khata',
+    navSuppliers: 'Suppliers & Bills',
+    navReports: 'Expenses & Reports',
+    navMarketing: 'Marketing Studio',
     navMore: 'More',
     signInTitle: 'Sign in to your Dukaan',
     signUpTitle: 'Create your Merchant Account',
@@ -218,12 +236,39 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     reverseSaleButton: 'Reverse Sale',
     receiptTitle: 'Sale Receipt',
     reminderDraftButton: 'Draft Reminder',
+    editProductButton: 'Edit',
+    subtotalLabel: 'Subtotal',
+    gstTaxLabel: 'GST Tax',
     roles: {
       business_owner: 'Owner',
       business_admin: 'Admin',
       manager: 'Manager',
       cashier: 'Cashier',
       inventory_staff: 'Inventory Staff',
+    },
+    categories: {
+      grains_pulses: 'Grains & Pulses',
+      dairy_bakery: 'Dairy & Bakery',
+      oils_ghee: 'Oils & Ghee',
+      spices_masala: 'Spices & Masala',
+      beverages_snacks: 'Beverages & Snacks',
+      personal_home_care: 'Personal & Home Care',
+      medicines: 'Medicines & Wellness',
+      other: 'Other Items',
+    },
+    businessTypes: {
+      kirana: 'Kirana & Provision Store',
+      general_store: 'General Store',
+      medical: 'Medical & Pharmacy',
+      dairy: 'Dairy & Sweets',
+      bakery: 'Bakery',
+      hardware: 'Hardware & Electricals',
+      other: 'Other Retail',
+    },
+    taxModes: {
+      none: 'No GST (Unregistered)',
+      gst_regular: 'GST Regular',
+      gst_composition: 'GST Composition',
     },
   },
   mr: {
@@ -243,6 +288,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navCopilot: 'सहाय्यक',
     navInventory: 'मालसाठा',
     navKhata: 'खाते',
+    navSuppliers: 'पुरवठादार आणि बिले',
+    navReports: 'खर्च आणि अहवाल',
+    navMarketing: 'मार्केटिंग स्टुडिओ',
     navMore: 'अधिक',
     signInTitle: 'तुमच्या दुकानात लॉगिन करा',
     signUpTitle: 'नवीन व्यापारी खाते तयार करा',
@@ -331,12 +379,39 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     reverseSaleButton: 'बिल रद्द / रिव्हर्स करा',
     receiptTitle: 'विक्री पावती',
     reminderDraftButton: 'आठवण मसुदा तयार करा',
+    editProductButton: 'बदला',
+    subtotalLabel: 'उप-एकूण',
+    gstTaxLabel: 'जीएसटी कर',
     roles: {
       business_owner: 'मालक',
       business_admin: 'अ‍ॅडमिन',
       manager: 'मॅनेजर',
       cashier: 'कॅशियर',
       inventory_staff: 'स्टॉक कर्मचारी',
+    },
+    categories: {
+      grains_pulses: 'धान्य आणि डाळी',
+      dairy_bakery: 'दूध आणि बेकरी',
+      oils_ghee: 'तेल आणि तूप',
+      spices_masala: 'मसाले',
+      beverages_snacks: 'पेये आणि खाऊ',
+      personal_home_care: 'घरगुती व वैयक्तिक साहित्य',
+      medicines: 'औषधे',
+      other: 'इतर वस्तू',
+    },
+    businessTypes: {
+      kirana: 'किराणा दुकान',
+      general_store: 'जनरल स्टोअर',
+      medical: 'मेडिकल स्टोअर',
+      dairy: 'डेअरी',
+      bakery: 'बेकरी',
+      hardware: 'हार्डवेअर',
+      other: 'इतर दुकान',
+    },
+    taxModes: {
+      none: 'जीएसटी नाही',
+      gst_regular: 'नियमित जीएसटी',
+      gst_composition: 'कंपोझिशन जीएसटी',
     },
   },
   hi: {
@@ -356,6 +431,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navCopilot: 'सहायक',
     navInventory: 'स्टॉक',
     navKhata: 'खाता',
+    navSuppliers: 'सप्लायर और बिल',
+    navReports: 'खर्च और रिपोर्ट',
+    navMarketing: 'मार्केटिंग स्टूडियो',
     navMore: 'और',
     signInTitle: 'अपनी दुकान में लॉगिन करें',
     signUpTitle: 'नया व्यापारी खाता बनाएं',
@@ -443,12 +521,39 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     reverseSaleButton: 'बिल रिवर्स करें',
     receiptTitle: 'बिक्री रसीद',
     reminderDraftButton: 'रिमाइंडर ड्राफ्ट बनाएं',
+    editProductButton: 'संपादित करें',
+    subtotalLabel: 'उप-योग',
+    gstTaxLabel: 'जीएसटी कर',
     roles: {
       business_owner: 'मालिक',
       business_admin: 'एडमिन',
       manager: 'मैनेजर',
       cashier: 'कैशियर',
       inventory_staff: 'स्टॉक स्टाफ',
+    },
+    categories: {
+      grains_pulses: 'अनाज और दालें',
+      dairy_bakery: 'डेयरी और बेकरी',
+      oils_ghee: 'तेल और घी',
+      spices_masala: 'मसाले',
+      beverages_snacks: 'पेय और स्नैक्स',
+      personal_home_care: 'घरेलू देखभाल',
+      medicines: 'दवाइयां',
+      other: 'अन्य सामान',
+    },
+    businessTypes: {
+      kirana: 'किराना स्टोर',
+      general_store: 'जनरल स्टोर',
+      medical: 'मेडिकल स्टोर',
+      dairy: 'डेयरी',
+      bakery: 'बेकरी',
+      hardware: 'हार्डवेयर',
+      other: 'अन्य दुकान',
+    },
+    taxModes: {
+      none: 'जीएसटी नहीं',
+      gst_regular: 'नियमित जीएसटी',
+      gst_composition: 'कंपोज़िशन जीएसटी',
     },
   },
   hinglish: {
@@ -469,6 +574,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navCopilot: 'Copilot',
     navInventory: 'Stock',
     navKhata: 'Khata',
+    navSuppliers: 'Suppliers & Bills',
+    navReports: 'Expenses & Reports',
+    navMarketing: 'Marketing Studio',
     navMore: 'More',
     signInTitle: 'Apni Dukaan mein Sign In karein',
     signUpTitle: 'Naya Merchant Account banayein',
@@ -557,12 +665,39 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     reverseSaleButton: 'Sale Reverse karein',
     receiptTitle: 'Sale Receipt',
     reminderDraftButton: 'Reminder Draft banayein',
+    editProductButton: 'Edit',
+    subtotalLabel: 'Subtotal',
+    gstTaxLabel: 'GST Tax',
     roles: {
       business_owner: 'Owner',
       business_admin: 'Admin',
       manager: 'Manager',
       cashier: 'Cashier',
       inventory_staff: 'Inventory Staff',
+    },
+    categories: {
+      grains_pulses: 'Grains & Pulses',
+      dairy_bakery: 'Dairy & Bakery',
+      oils_ghee: 'Oil & Ghee',
+      spices_masala: 'Spices & Masala',
+      beverages_snacks: 'Drinks & Snacks',
+      personal_home_care: 'Home & Personal Care',
+      medicines: 'Medicines',
+      other: 'Other Items',
+    },
+    businessTypes: {
+      kirana: 'Kirana Store',
+      general_store: 'General Store',
+      medical: 'Medical Store',
+      dairy: 'Dairy Shop',
+      bakery: 'Bakery',
+      hardware: 'Hardware',
+      other: 'Other Shop',
+    },
+    taxModes: {
+      none: 'No GST',
+      gst_regular: 'GST Regular',
+      gst_composition: 'GST Composition',
     },
   },
 };
@@ -573,7 +708,7 @@ export function getDictionary(language: SupportedLanguage = 'en'): TranslationDi
 
 export function t(
   language: SupportedLanguage,
-  key: Exclude<keyof TranslationDictionary, 'roles'>,
+  key: Exclude<keyof TranslationDictionary, 'roles' | 'categories' | 'businessTypes' | 'taxModes'>,
 ): string {
   return TRANSLATIONS[language][key];
 }

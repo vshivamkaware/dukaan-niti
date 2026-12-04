@@ -304,18 +304,22 @@ export async function bootstrapDemoBusiness(
       updatedAt: nowIso,
     };
 
-    // Sample figures in integer paise strictly marked isDemo: true
+    // Real consistent sample figures computed from seeded sales, ledger events, and expenses below:
+    // Sale 1 (cash/UPI): 4 kg Indrayani Rice @ ₹68 = ₹272 (COGS ₹232, GP ₹40)
+    // Sale 2 (credit/udhar): 2 L Oil @ ₹138 + 5% GST = ₹289.80 (COGS ₹248, Tax ₹13.80, GP ₹28)
+    // Khata Payment 1: Suresh pays ₹100 cash towards Sale 2 (Balance left = ₹189.80)
+    // Expense 1: MSEB Shop Electricity ₹450
     const summary: DashboardSummary = {
       businessId: bizRef.id,
-      todaySalesMinor: 1845000,
-      paymentsReceivedMinor: 1520000,
-      creditGivenMinor: 325000,
-      outstandingReceivablesMinor: 2480000,
-      expensesMinor: 145000,
-      estimatedGrossProfitMinor: 295200,
-      lowStockCount: 3,
+      todaySalesMinor: 56180,
+      paymentsReceivedMinor: 37200,
+      creditGivenMinor: 28980,
+      outstandingReceivablesMinor: 18980,
+      expensesMinor: 45000,
+      estimatedGrossProfitMinor: 8180,
+      lowStockCount: 2,
       expiryAlertCount: 1,
-      supplierAlertCount: 2,
+      supplierAlertCount: 0,
       isDemo: true,
       updatedAt: nowIso,
     };
@@ -418,6 +422,7 @@ export async function bootstrapDemoBusiness(
       },
     ];
 
+    const seededProducts: Product[] = [];
     for (const dp of demoProducts) {
       const pRef = db.collection(`businesses/${bizRef.id}/products`).doc();
       const prod: Product = {
@@ -427,6 +432,7 @@ export async function bootstrapDemoBusiness(
         createdAt: nowIso,
         updatedAt: nowIso,
       };
+      seededProducts.push(prod);
       tx.set(pRef, prod);
       const movRef = db.collection(`businesses/${bizRef.id}/inventoryMovements`).doc();
       const mov: InventoryMovement = {
@@ -457,7 +463,7 @@ export async function bootstrapDemoBusiness(
         preferredLanguage: 'mr',
         communicationConsent: true,
         creditLimitMinor: 300000,
-        balanceProjectionMinor: 0,
+        balanceProjectionMinor: 18980,
         status: 'active',
       },
       {
@@ -472,8 +478,10 @@ export async function bootstrapDemoBusiness(
       },
     ];
 
+    const seededCustomerIds: string[] = [];
     for (const dc of demoCustomers) {
       const cRef = db.collection(`businesses/${bizRef.id}/customers`).doc();
+      seededCustomerIds.push(cRef.id);
       tx.set(cRef, {
         ...dc,
         id: cRef.id,
@@ -482,6 +490,138 @@ export async function bootstrapDemoBusiness(
         updatedAt: nowIso,
       });
     }
+
+    // Seed matching real demo sales, khata ledger events, and 1 expense so Dashboard, Recent Activity & Reports agree 100%
+    const rice = seededProducts[0]!;
+    const oil = seededProducts[1]!;
+    const sureshId = seededCustomerIds[0]!;
+    const cashSaleRef = db.collection(`businesses/${bizRef.id}/sales`).doc();
+    const udharSaleRef = db.collection(`businesses/${bizRef.id}/sales`).doc();
+
+    tx.set(cashSaleRef, {
+      id: cashSaleRef.id,
+      businessId: bizRef.id,
+      receiptNumber: `DN-${nowIso.slice(0, 10).replaceAll('-', '')}-D001`,
+      items: [
+        {
+          productId: rice.id,
+          productName: rice.name,
+          quantity: 4,
+          unit: 'kg',
+          baseUnit: 'kg',
+          baseQuantity: 4,
+          unitPriceMinor: 6800,
+          purchaseCostMinor: 5800,
+          taxRateBps: 0,
+          lineSubtotalMinor: 27200,
+          lineTaxMinor: 0,
+          lineTotalMinor: 27200,
+        },
+      ],
+      subtotalMinor: 27200,
+      discountMinor: 0,
+      taxMinor: 0,
+      grandTotalMinor: 27200,
+      paidMinor: 27200,
+      creditMinor: 0,
+      estimatedCogsMinor: 23200,
+      estimatedGrossProfitMinor: 4000,
+      tenders: [{ method: 'upi', amountMinor: 27200 }],
+      currency: CURRENCY_CODE,
+      status: 'posted',
+      idempotencyKey: `demo_sale_1_${bizRef.id}`,
+      createdBy: actor.uid,
+      createdAt: nowIso,
+    });
+
+    tx.set(udharSaleRef, {
+      id: udharSaleRef.id,
+      businessId: bizRef.id,
+      receiptNumber: `DN-${nowIso.slice(0, 10).replaceAll('-', '')}-D002`,
+      customerId: sureshId,
+      customerName: 'Suresh Deshmukh (Demo)',
+      items: [
+        {
+          productId: oil.id,
+          productName: oil.name,
+          quantity: 2,
+          unit: 'l',
+          baseUnit: 'l',
+          baseQuantity: 2,
+          unitPriceMinor: 13800,
+          purchaseCostMinor: 12400,
+          taxRateBps: 500,
+          lineSubtotalMinor: 27600,
+          lineTaxMinor: 1380,
+          lineTotalMinor: 28980,
+        },
+      ],
+      subtotalMinor: 27600,
+      discountMinor: 0,
+      taxMinor: 1380,
+      grandTotalMinor: 28980,
+      paidMinor: 0,
+      creditMinor: 28980,
+      estimatedCogsMinor: 24800,
+      estimatedGrossProfitMinor: 2800,
+      tenders: [{ method: 'credit', amountMinor: 28980 }],
+      currency: CURRENCY_CODE,
+      status: 'posted',
+      idempotencyKey: `demo_sale_2_${bizRef.id}`,
+      createdBy: actor.uid,
+      createdAt: nowIso,
+    });
+
+    const debitRef = db.collection(`businesses/${bizRef.id}/ledgerEvents`).doc();
+    const payRef = db.collection(`businesses/${bizRef.id}/ledgerEvents`).doc();
+    tx.set(debitRef, {
+      id: debitRef.id,
+      businessId: bizRef.id,
+      customerId: sureshId,
+      customerName: 'Suresh Deshmukh (Demo)',
+      eventType: 'sale_debit',
+      sourceType: 'sale',
+      sourceId: udharSaleRef.id,
+      amountMinor: 28980,
+      currency: CURRENCY_CODE,
+      direction: 'debit',
+      occurredAt: nowIso,
+      recordedAt: nowIso,
+      createdBy: actor.uid,
+      idempotencyKey: `demo_deb_${bizRef.id}`,
+    });
+    tx.set(payRef, {
+      id: payRef.id,
+      businessId: bizRef.id,
+      customerId: sureshId,
+      customerName: 'Suresh Deshmukh (Demo)',
+      eventType: 'payment_credit',
+      sourceType: 'payment',
+      sourceId: payRef.id,
+      amountMinor: 10000,
+      currency: CURRENCY_CODE,
+      direction: 'credit',
+      occurredAt: nowIso,
+      recordedAt: nowIso,
+      createdBy: actor.uid,
+      idempotencyKey: `demo_pay_${bizRef.id}`,
+    });
+
+    const expRef = db.collection(`businesses/${bizRef.id}/expenses`).doc();
+    tx.set(expRef, {
+      id: expRef.id,
+      businessId: bizRef.id,
+      category: 'electricity',
+      description: 'MSEB Shop Electricity (Demo)',
+      amountMinor: 45000,
+      method: 'upi',
+      currency: CURRENCY_CODE,
+      incurredAt: nowIso,
+      status: 'active',
+      idempotencyKey: `demo_exp_${bizRef.id}`,
+      createdBy: actor.uid,
+      createdAt: nowIso,
+    });
 
     return { business, membership };
   });

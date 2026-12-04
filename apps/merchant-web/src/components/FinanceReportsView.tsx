@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { formatUserFriendlyError } from '@dukaan-niti/api-client';
 import {
   EXPENSE_CATEGORIES,
   formatInr,
@@ -93,7 +94,7 @@ export function FinanceReportsView({
         setExpenses(rep.expenses);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load finance & reports.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -365,20 +366,20 @@ export function FinanceReportsView({
       {canViewFinance && (
         <div className="grid gap-6 md:grid-cols-2">
           <section
-            className="rounded-2xl border p-5"
+            className="min-w-0 rounded-2xl border p-5"
             style={{ backgroundColor: colors.surface, borderColor: colors.border }}
           >
             <h3 className="text-base font-bold">Record Expense</h3>
-            <div className="mt-3 flex flex-col gap-2">
+            <div className="mt-3 flex min-w-0 flex-col gap-2">
               <select
                 value={expCategory}
                 onChange={(e) => setExpCategory(e.target.value as ExpenseCategory)}
-                className="min-h-10 rounded-xl border px-3 text-sm"
+                className="min-h-10 w-full min-w-0 rounded-xl border px-3 text-sm"
                 style={{ borderColor: colors.border }}
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c.toUpperCase()}
+                    {c.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())}
                   </option>
                 ))}
               </select>
@@ -386,21 +387,21 @@ export function FinanceReportsView({
                 value={expDesc}
                 onChange={(e) => setExpDesc(e.target.value)}
                 placeholder="Description (e.g., MSEB Electricity Bill)"
-                className="min-h-10 rounded-xl border px-3 text-sm"
+                className="min-h-10 w-full min-w-0 rounded-xl border px-3 text-sm"
                 style={{ borderColor: colors.border }}
               />
-              <div className="flex gap-2">
+              <div className="flex min-w-0 gap-2">
                 <input
                   value={expAmountInr}
                   onChange={(e) => setExpAmountInr(e.target.value)}
                   placeholder="Amount (₹)"
-                  className="min-h-10 flex-1 rounded-xl border px-3 text-sm"
+                  className="min-h-10 min-w-0 flex-1 rounded-xl border px-3 text-sm"
                   style={{ borderColor: colors.border }}
                 />
                 <select
                   value={expMethod}
                   onChange={(e) => setExpMethod(e.target.value as 'cash' | 'upi' | 'card' | 'bank')}
-                  className="min-h-10 rounded-xl border px-3 text-sm"
+                  className="min-h-10 shrink-0 rounded-xl border px-3 text-sm"
                   style={{ borderColor: colors.border }}
                 >
                   <option value="upi">UPI</option>
@@ -453,15 +454,15 @@ export function FinanceReportsView({
           </section>
 
           <section
-            className="rounded-2xl border p-5"
+            className="min-w-0 rounded-2xl border p-5"
             style={{ backgroundColor: colors.surface, borderColor: colors.border }}
           >
             <h3 className="text-base font-bold">Supplier Payable Settlement</h3>
-            <div className="mt-3 flex flex-col gap-2">
+            <div className="mt-3 flex min-w-0 flex-col gap-2">
               <select
                 value={paySupplierId}
                 onChange={(e) => setPaySupplierId(e.target.value)}
-                className="min-h-10 rounded-xl border px-3 text-sm"
+                className="min-h-10 w-full min-w-0 truncate rounded-xl border px-3 text-sm"
                 style={{ borderColor: colors.border }}
               >
                 {suppliers.map((s) => (
@@ -470,18 +471,18 @@ export function FinanceReportsView({
                   </option>
                 ))}
               </select>
-              <div className="flex gap-2">
+              <div className="flex min-w-0 gap-2">
                 <input
                   value={payAmountInr}
                   onChange={(e) => setPayAmountInr(e.target.value)}
                   placeholder="Pay Amount (₹)"
-                  className="min-h-10 flex-1 rounded-xl border px-3 text-sm"
+                  className="min-h-10 min-w-0 flex-1 rounded-xl border px-3 text-sm"
                   style={{ borderColor: colors.border }}
                 />
                 <select
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value as 'cash' | 'upi' | 'bank')}
-                  className="min-h-10 rounded-xl border px-3 text-sm"
+                  className="min-h-10 shrink-0 rounded-xl border px-3 text-sm"
                   style={{ borderColor: colors.border }}
                 >
                   <option value="upi">UPI</option>

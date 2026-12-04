@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { formatUserFriendlyError, type BusinessContextPayload } from '@dukaan-niti/api-client';
 import type { SupportedLanguage } from '@dukaan-niti/domain';
-import type { BusinessContextPayload } from '@dukaan-niti/api-client';
 import { getMobileFirebase } from '../lib/firebase';
+import { registerMobilePushToken } from '../lib/notifications';
+import { loadSavedLanguage, saveLanguagePreference } from '../lib/offlineStorage';
 
 interface MerchantSessionValue {
   language: SupportedLanguage;
@@ -21,13 +23,24 @@ interface MerchantSessionValue {
 const MerchantSessionContext = createContext<MerchantSessionValue | null>(null);
 
 export function MerchantSessionProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<SupportedLanguage>('en');
+  const [language, setLanguageState] = useState<SupportedLanguage>('en');
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [context, setContext] = useState<BusinessContextPayload | null>(null);
   const [loadingContext, setLoadingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+
+  useEffect(() => {
+    void loadSavedLanguage().then((saved) => {
+      if (saved) setLanguageState(saved);
+    });
+  }, []);
+
+  const setLanguage = useCallback((lang: SupportedLanguage) => {
+    setLanguageState(lang);
+    void saveLanguagePreference(lang);
+  }, []);
 
   const refreshContext = useCallback(async (businessId?: string) => {
     setLoadingContext(true);
@@ -37,13 +50,16 @@ export function MerchantSessionProvider({ children }: { children: ReactNode }) {
       const data = await api.getBusinessContext(businessId ? { businessId } : {});
       setContext(data);
       if (data.activeBusiness?.defaultLanguage) {
-        setLanguage(data.activeBusiness.defaultLanguage);
+        setLanguageState(data.activeBusiness.defaultLanguage);
       } else if (data.userProfile?.preferredLanguage) {
-        setLanguage(data.userProfile.preferredLanguage);
+        setLanguageState(data.userProfile.preferredLanguage);
+      }
+      if (data.activeBusiness?.id) {
+        void registerMobilePushToken();
       }
       setShowOnboarding(!data.activeBusiness);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load store workspace.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setLoadingContext(false);
     }

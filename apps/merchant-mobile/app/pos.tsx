@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,14 +10,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Stack } from 'expo-router';
-import {
-  createIdempotencyKey,
-  createMemoryStorageAdapter,
-  enqueueOfflineSaleDraft,
-  loadOfflineDrafts,
-  syncOfflineSaleDrafts,
-} from '@dukaan-niti/api-client';
+import { createIdempotencyKey, formatUserFriendlyError } from '@dukaan-niti/api-client';
 import {
   PAYMENT_METHODS,
   computeSaleFinancials,
@@ -27,7 +23,6 @@ import {
   type Customer,
   type Invoice,
   type OfflineSaleDraft,
-  type PaymentMethod,
   type Product,
   type Sale,
 } from '@dukaan-niti/domain';
@@ -35,37 +30,49 @@ import { getDictionary } from '@dukaan-niti/localization';
 import { colors, radii, spacing, touchTargets, typography } from '@dukaan-niti/ui-tokens';
 import { useMerchantSession } from '../src/context/MerchantSessionContext';
 import { getMobileFirebase } from '../src/lib/firebase';
-
-const mobileDraftStorage = createMemoryStorageAdapter();
-
-interface CartItem {
-  product: Product;
-  quantity: number;
-}
+import {
+  enqueueMobileOfflineSaleDraft,
+  loadMobileOfflineDrafts,
+  syncMobileOfflineSaleDrafts,
+} from '../src/lib/offlineStorage';
+import { usePosStore } from '../src/store/posStore';
 
 export default function PosScreen() {
   const { language, context, refreshContext } = useMerchantSession();
   const dict = getDictionary(language);
   const business = context?.activeBusiness;
 
+  const {
+    cart,
+    selectedCustomerId,
+    discountInr,
+    method,
+    addItem,
+    decrementItem,
+    setSelectedCustomerId,
+    setDiscountInr,
+    setMethod,
+    clearCart,
+  } = usePosStore();
+
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
-  const [discountInr, setDiscountInr] = useState('0');
-  const [method, setMethod] = useState<PaymentMethod>('cash');
   const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<{ sale: Sale; invoice: Invoice } | null>(null);
   const [drafts, setDrafts] = useState<OfflineSaleDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
 
   const loadPos = useCallback(async () => {
     if (!business) return;
     try {
       const { api } = getMobileFirebase();
-      const [prodRes, custRows] = await Promise.all([
+      const [prodRes, custRows, storedDrafts] = await Promise.all([
         api.listProducts({
           businessId: business.id,
           search: search.trim() || undefined,
@@ -73,12 +80,13 @@ export default function PosScreen() {
           limit: 30,
         }),
         api.listCustomers({ businessId: business.id, limit: 40 }),
+        loadMobileOfflineDrafts(business.id),
       ]);
       setProducts(prodRes.items);
       setCustomers(custRows);
-      setDrafts(loadOfflineDrafts(mobileDraftStorage, business.id));
+      setDrafts(storedDrafts);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load POS.');
+      setError(formatUserFriendlyError(err));
     }
   }, [business, search]);
 
@@ -96,17 +104,30 @@ export default function PosScreen() {
 
   if (!business) return null;
 
-  function addItem(product: Product) {
-    setReviewing(false);
-    setCart((prev) => {
-      const found = prev.find((i) => i.product.id === product.id);
-      if (found) {
-        return prev.map((i) =>
-          i.product.id === product.id ? { ...i, quantity: Number((i.quantity + 1).toFixed(3)) } : i,
-        );
+  async function handleOpenBarcodeScanner() {
+    setError(null);
+    if (!cameraPermission?.granted) {
+      const perm = await requestCameraPermission();
+      if (!perm.granted) {
+        setError('Camera permission is required to scan product barcodes.');
+        return;
       }
-      return [...prev, { product, quantity: 1 }];
-    });
+    }
+    setScannerOpen(true);
+  }
+
+  function handleBarcodeScanned(code: string) {
+    const clean = code.trim().toLowerCase();
+    const found = products.find(
+      (p) => p.barcode?.toLowerCase() === clean || p.normalizedName === clean,
+    );
+    setScannerOpen(false);
+    if (found) {
+      addItem(found);
+      setFeedback(`Added ${found.name} via barcode.`);
+    } else {
+      setError(`No catalog item matched barcode "${code}".`);
+    }
   }
 
   function computePreview() {
@@ -121,12 +142,13 @@ export default function PosScreen() {
           taxRateBps: c.product.taxRateBps,
         });
       });
-      const discountMinor = rupeesToPaise(Number(discountInr) || 0);
-      const total =
-        lines.reduce((acc, l) => acc + l.lineSubtotalMinor + l.lineTaxMinor, 0) - discountMinor;
-      const tenders = [{ method, amountMinor: Math.max(0, total) }];
+      const discountMinor = rupeesToPaise(Math.max(0, Number(discountInr) || 0));
+      const subtotalMinor = lines.reduce((acc, l) => acc + l.lineSubtotalMinor, 0);
+      const taxMinor = lines.reduce((acc, l) => acc + l.lineTaxMinor, 0);
+      const total = Math.max(0, subtotalMinor + taxMinor - discountMinor);
+      const tenders = [{ method, amountMinor: total }];
       const financials = computeSaleFinancials(lines, discountMinor, tenders);
-      return { financials, tenders };
+      return { financials, tenders, subtotalMinor, taxMinor };
     } catch {
       return null;
     }
@@ -138,6 +160,7 @@ export default function PosScreen() {
     if (!business || !preview) return;
     setBusy(true);
     setError(null);
+    setFeedback(null);
     try {
       const { api } = getMobileFirebase();
       const res = await api.createSale({
@@ -153,21 +176,22 @@ export default function PosScreen() {
         idempotencyKey: createIdempotencyKey('mob_sale'),
       });
       setReceipt(res);
-      setCart([]);
+      clearCart();
       setReviewing(false);
+      setFeedback(`Posted ${res.invoice.receiptNumber}`);
       await loadPos();
       await refreshContext(business.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to post sale.');
+      setError(formatUserFriendlyError(err));
     } finally {
       setBusy(false);
     }
   }
 
-  function handleSaveDraft() {
+  async function handleSaveDraft() {
     if (!business || !preview) return;
     const customer = customers.find((c) => c.id === selectedCustomerId);
-    const next = enqueueOfflineSaleDraft(mobileDraftStorage, {
+    const next = await enqueueMobileOfflineSaleDraft({
       draftId: createIdempotencyKey('mob_draft'),
       businessId: business.id,
       idempotencyKey: createIdempotencyKey('mob_off'),
@@ -186,38 +210,60 @@ export default function PosScreen() {
       syncStatus: 'unsynced',
     });
     setDrafts(next);
-    setCart([]);
+    clearCart();
     setReviewing(false);
+    setFeedback('Saved offline draft to device storage.');
   }
 
   async function handleSync() {
     if (!business) return;
-    const { api } = getMobileFirebase();
-    const res = await syncOfflineSaleDrafts(mobileDraftStorage, business.id, async (d) => {
-      await api.createSale({
-        businessId: d.businessId,
-        customerId: d.customerId,
-        items: d.items.map((i) => ({ productId: i.productId, quantity: i.quantity, unit: i.unit })),
-        discountMinor: d.discountMinor,
-        tenders: d.tenders,
-        idempotencyKey: d.idempotencyKey,
+    setError(null);
+    try {
+      const { api } = getMobileFirebase();
+      const res = await syncMobileOfflineSaleDrafts(business.id, async (d) => {
+        await api.createSale({
+          businessId: d.businessId,
+          customerId: d.customerId,
+          items: d.items.map((i) => ({
+            productId: i.productId,
+            quantity: i.quantity,
+            unit: i.unit,
+          })),
+          discountMinor: d.discountMinor,
+          tenders: d.tenders,
+          idempotencyKey: d.idempotencyKey,
+        });
       });
-    });
-    setDrafts(res.remainingDrafts);
-    await loadPos();
-    await refreshContext(business.id);
+      setDrafts(res.remainingDrafts);
+      setFeedback(`Synced ${res.syncedCount} offline draft(s).`);
+      await loadPos();
+      await refreshContext(business.id);
+    } catch (err) {
+      setError(formatUserFriendlyError(err));
+    }
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <Stack.Screen options={{ headerShown: true, title: dict.posTitle }} />
       <ScrollView contentContainerStyle={styles.container}>
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder={dict.searchProductsPlaceholder}
-          style={styles.input}
-        />
+        <View style={styles.searchRow}>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={dict.searchProductsPlaceholder}
+            style={[styles.input, { flex: 1 }]}
+          />
+          <Pressable onPress={() => void handleOpenBarcodeScanner()} style={styles.scanBarcodeBtn}>
+            <Text style={styles.primaryText}>Scan</Text>
+          </Pressable>
+        </View>
+
+        {feedback && (
+          <View style={styles.successBox}>
+            <Text style={styles.successText}>{feedback}</Text>
+          </View>
+        )}
 
         {error && (
           <View style={styles.errorBox}>
@@ -230,7 +276,10 @@ export default function PosScreen() {
             <Pressable
               key={p.id}
               disabled={p.stockQty <= 0}
-              onPress={() => addItem(p)}
+              onPress={() => {
+                setReviewing(false);
+                addItem(p);
+              }}
               style={[styles.prodBtn, p.stockQty <= 0 && styles.disabled]}
             >
               <Text style={styles.prodTitle}>{p.name}</Text>
@@ -254,29 +303,28 @@ export default function PosScreen() {
                   </Text>
                   <View style={styles.qtyActions}>
                     <Pressable
-                      onPress={() =>
-                        setCart((prev) =>
-                          prev
-                            .map((i) =>
-                              i.product.id === c.product.id
-                                ? { ...i, quantity: i.quantity - 1 }
-                                : i,
-                            )
-                            .filter((i) => i.quantity > 0),
-                        )
-                      }
+                      onPress={() => {
+                        setReviewing(false);
+                        decrementItem(c.product.id);
+                      }}
                       style={styles.qtyBtn}
                     >
                       <Text>-</Text>
                     </Pressable>
-                    <Pressable onPress={() => addItem(c.product)} style={styles.qtyBtn}>
+                    <Pressable
+                      onPress={() => {
+                        setReviewing(false);
+                        addItem(c.product);
+                      }}
+                      style={styles.qtyBtn}
+                    >
                       <Text>+</Text>
                     </Pressable>
                   </View>
                 </View>
               ))}
 
-              <Text style={styles.metaText}>Customer (optional unless Credit):</Text>
+              <Text style={styles.metaText}>{dict.customersTitle} (optional unless Credit):</Text>
               <View style={styles.chipRow}>
                 {customers.map((cust) => {
                   const active = cust.id === selectedCustomerId;
@@ -320,9 +368,15 @@ export default function PosScreen() {
               </View>
 
               {preview && (
-                <Text style={styles.totalText}>
-                  {dict.grandTotalLabel}: {formatInr(preview.financials.grandTotalMinor)}
-                </Text>
+                <View style={styles.totalsBox}>
+                  <Text style={styles.metaText}>
+                    {dict.subtotalLabel}: {formatInr(preview.subtotalMinor)} · {dict.gstTaxLabel}:{' '}
+                    {formatInr(preview.taxMinor)}
+                  </Text>
+                  <Text style={styles.totalText}>
+                    {dict.grandTotalLabel}: {formatInr(preview.financials.grandTotalMinor)}
+                  </Text>
+                </View>
               )}
 
               {!reviewing ? (
@@ -347,7 +401,7 @@ export default function PosScreen() {
                 </Pressable>
               )}
 
-              <Pressable onPress={handleSaveDraft} style={styles.secondaryBtn}>
+              <Pressable onPress={() => void handleSaveDraft()} style={styles.secondaryBtn}>
                 <Text style={styles.secondaryText}>{dict.saveOfflineDraftButton}</Text>
               </Pressable>
             </>
@@ -376,6 +430,39 @@ export default function PosScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal
+        visible={scannerOpen}
+        animationType="slide"
+        onRequestClose={() => setScannerOpen(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }}>
+          <CameraView
+            style={{ flex: 1 }}
+            barcodeScannerSettings={{
+              barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'qr'],
+            }}
+            onBarcodeScanned={(res) => {
+              if (res?.data) {
+                handleBarcodeScanned(res.data);
+              }
+            }}
+          />
+          <Pressable
+            onPress={() => setScannerOpen(false)}
+            style={{
+              margin: spacing.md,
+              minHeight: touchTargets.minimumDp,
+              borderRadius: radii.md,
+              backgroundColor: colors.danger,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={styles.primaryText}>Close Scanner</Text>
+          </Pressable>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -383,6 +470,15 @@ export default function PosScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.surfaceSubtle },
   container: { padding: spacing.md, gap: spacing.md },
+  searchRow: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
+  scanBarcodeBtn: {
+    minHeight: touchTargets.minimumDp,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.brandPrimary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   input: {
     minHeight: touchTargets.minimumDp,
     borderWidth: 1,
@@ -392,6 +488,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     color: colors.textPrimary,
   },
+  successBox: {
+    backgroundColor: colors.successSoft,
+    borderColor: colors.success,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+  },
+  successText: { color: colors.success, fontSize: typography.captionSize, fontWeight: '700' },
   errorBox: {
     backgroundColor: colors.dangerSoft,
     borderColor: colors.danger,
@@ -440,11 +544,18 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.surfaceSubtle,
   },
   chipActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
   chipText: { color: colors.textPrimary, fontSize: typography.captionSize, fontWeight: '600' },
   chipTextActive: { color: colors.textOnBrand },
-  totalText: { color: colors.textPrimary, fontSize: typography.headingSize, fontWeight: '700' },
+  totalsBox: {
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    gap: 4,
+  },
+  totalText: { fontSize: typography.headingSize, fontWeight: '700', color: colors.brandPrimary },
   primaryButton: {
     minHeight: touchTargets.minimumDp,
     borderRadius: radii.md,
@@ -461,7 +572,7 @@ const styles = StyleSheet.create({
   },
   primaryText: { color: colors.textOnBrand, fontWeight: '700' },
   secondaryBtn: {
-    minHeight: touchTargets.compactDp,
+    minHeight: touchTargets.minimumDp,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -473,7 +584,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.successSoft,
     borderColor: colors.success,
     borderWidth: 1,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     padding: spacing.md,
+    gap: spacing.xxs,
   },
 });

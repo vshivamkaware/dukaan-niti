@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { formatUserFriendlyError } from '@dukaan-niti/api-client';
 import {
   BUSINESS_TYPES,
   INVITABLE_ROLES,
@@ -87,7 +88,7 @@ export function SettingsStaffView({
     } catch (err) {
       setFeedback({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to save shop profile.',
+        text: formatUserFriendlyError(err),
       });
     } finally {
       setSavingProfile(false);
@@ -199,7 +200,7 @@ export function SettingsStaffView({
             >
               {BUSINESS_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {dict.businessTypes[t]}
                 </option>
               ))}
             </select>

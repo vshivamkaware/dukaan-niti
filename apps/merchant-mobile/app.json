@@ -13,7 +13,7 @@
         "backgroundColor": "#4C2BD9"
       }
     },
-    "plugins": ["expo-router"],
+    "plugins": ["expo-router", "expo-camera", "expo-image-picker", "expo-notifications"],
     "experiments": {
       "typedRoutes": true
     }

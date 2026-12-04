@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { MerchantProviders } from '../context/MerchantSessionContext';
+import { MerchantAppShell } from '../components/MerchantAppShell';
 
 export const metadata: Metadata = {
-  title: 'Dukaan-Niti Business — Merchant Web',
-  description: 'Multilingual AI Margin & Operations Copilot for Indian Retail',
+  title: 'Dukaan-Niti Business — Merchant OS',
+  description: 'Multilingual AI Margin & Operations Operating System for Indian Retail',
 };
 
 export default function RootLayout({
@@ -13,7 +15,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <MerchantProviders>
+          <MerchantAppShell>{children}</MerchantAppShell>
+        </MerchantProviders>
+      </body>
     </html>
   );
 }
