@@ -19,7 +19,10 @@ import type {
   Customer,
   DashboardSummary,
   InventoryMovement,
+  Invoice,
+  LedgerEvent,
   Product,
+  Sale,
   StaffInvite,
   UserMembershipSummary,
   UserProfile,
@@ -29,12 +32,18 @@ import {
   AdjustStockInputSchema,
   BootstrapDemoBusinessInputSchema,
   CreateBusinessInputSchema,
+  CreateSaleInputSchema,
   GetBusinessContextInputSchema,
   ImportProductsCsvInputSchema,
   InviteStaffInputSchema,
   ListCustomersInputSchema,
+  ListLedgerEventsInputSchema,
   ListProductMovementsInputSchema,
   ListProductsInputSchema,
+  ListSalesInputSchema,
+  ReconcileCustomerBalanceInputSchema,
+  RecordCustomerPaymentInputSchema,
+  ReverseSaleInputSchema,
   RevokeMemberInputSchema,
   UpdateMemberRoleInputSchema,
   UpdateShopProfileInputSchema,
@@ -45,12 +54,18 @@ import {
   type AdjustStockInput,
   type BootstrapDemoBusinessInput,
   type CreateBusinessInput,
+  type CreateSaleInput,
   type GetBusinessContextInput,
   type ImportProductsCsvInput,
   type InviteStaffInput,
   type ListCustomersInput,
+  type ListLedgerEventsInput,
   type ListProductMovementsInput,
   type ListProductsInput,
+  type ListSalesInput,
+  type ReconcileCustomerBalanceInput,
+  type RecordCustomerPaymentInput,
+  type ReverseSaleInput,
   type RevokeMemberInput,
   type UpdateMemberRoleInput,
   type UpdateShopProfileInput,
@@ -297,5 +312,70 @@ export function createMerchantApiClient(functions: Functions) {
       const res = await fn(payload);
       return res.data;
     },
+
+    async createSale(input: CreateSaleInput): Promise<{ sale: Sale; invoice: Invoice }> {
+      const payload = CreateSaleInputSchema.parse(input);
+      const fn = httpsCallable<CreateSaleInput, { sale: Sale; invoice: Invoice }>(
+        functions,
+        'createSale',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async reverseSale(input: ReverseSaleInput): Promise<Sale> {
+      const payload = ReverseSaleInputSchema.parse(input);
+      const fn = httpsCallable<ReverseSaleInput, Sale>(functions, 'reverseSale');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listSales(input: ListSalesInput): Promise<Sale[]> {
+      const payload = ListSalesInputSchema.parse(input);
+      const fn = httpsCallable<ListSalesInput, Sale[]>(functions, 'listSales');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async recordCustomerPayment(
+      input: RecordCustomerPaymentInput,
+    ): Promise<{ event: LedgerEvent; updatedBalanceMinor: number }> {
+      const payload = RecordCustomerPaymentInputSchema.parse(input);
+      const fn = httpsCallable<
+        RecordCustomerPaymentInput,
+        { event: LedgerEvent; updatedBalanceMinor: number }
+      >(functions, 'recordCustomerPayment');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listLedgerEvents(input: ListLedgerEventsInput): Promise<LedgerEvent[]> {
+      const payload = ListLedgerEventsInputSchema.parse(input);
+      const fn = httpsCallable<ListLedgerEventsInput, LedgerEvent[]>(functions, 'listLedgerEvents');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async reconcileCustomerBalance(input: ReconcileCustomerBalanceInput): Promise<{
+      customerId: string;
+      projectedMinor: number;
+      authoritativeMinor: number;
+      inSync: boolean;
+    }> {
+      const payload = ReconcileCustomerBalanceInputSchema.parse(input);
+      const fn = httpsCallable<
+        ReconcileCustomerBalanceInput,
+        {
+          customerId: string;
+          projectedMinor: number;
+          authoritativeMinor: number;
+          inSync: boolean;
+        }
+      >(functions, 'reconcileCustomerBalance');
+      const res = await fn(payload);
+      return res.data;
+    },
   };
 }
+
+export * from './offlineQueue.js';

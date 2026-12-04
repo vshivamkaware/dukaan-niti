@@ -1,33 +1,32 @@
-# Implementation Plan — Phase 2: Inventory & Customer Foundation
+# Implementation Plan — Phase 3: POS & Khata
 
 ## Goal
-Implement server-authoritative inventory and customer management across shared packages, Cloud Functions, Firestore rules/indexes, Merchant Web, and Merchant Mobile: product catalogue, explicit base units and unit conversions, immutable stock movements, stock adjustment review, CSV import with preview, customer CRM with consent & credit limits, search/filter/pagination, and demo store sample catalogue seeding.
+Implement server-authoritative Point-of-Sale (POS) billing and digital Khata (customer credit & payment ledger) with immutable append-only `ledgerEvents`, deterministic server-side subtotal/tax/discount/total calculation in integer paise, split-tender + credit sales, partial/full customer payment receipts, sale returns/reversals, offline draft queue with idempotent sync, and printable/shareable receipts across Web and Mobile.
 
 ## Existing code inspected
-- Phase 1 identity, RBAC (`requireBusinessMember`), `businessService.ts`, Firestore rules, `@dukaan-niti/domain`, `@dukaan-niti/validation`, `@dukaan-niti/localization`, `@dukaan-niti/api-client`, `apps/merchant-web`, and `apps/merchant-mobile`.
+- Phase 2 Inventory (`products`, `inventoryMovements`), Customers (`customers` with `balanceProjectionMinor` and `creditLimitMinor`), `@dukaan-niti/domain`, `@dukaan-niti/validation`, `@dukaan-niti/localization`, `@dukaan-niti/api-client`, `functions`, `apps/merchant-web`, `apps/merchant-mobile`.
 
 ## Included scope
 1. **Domain & Validation (`@dukaan-niti/domain`, `@dukaan-niti/validation`):**
-   - `Product`, `InventoryMovement`, `Customer`, `UnitConversionRule`, `CsvProductPreviewRow`.
-   - Pure helpers: `normalizeSearchTerm`, `resolveProductBaseDelta` (enforcing unit compatibility or explicit conversion rules), `parseProductCsvPreview` (deterministic CSV parsing + validation), `canManageInventory`, `canSetCreditLimit`.
-   - Zod v4 schemas for `UpsertProductInput`, `AdjustStockInput`, `ImportProductsCsvInput`, `ListProductsInput`, `ListMovementsInput`, `UpsertCustomerInput`, `ListCustomersInput`.
-2. **Cloud Functions (`functions/src/inventory/`, `functions/src/customers/`):**
-   - `upsertProduct` (creates/updates product, unique barcode check inside business, idempotent opening stock movement, updates `dashboardSummary.lowStockCount`).
-   - `adjustStock` (requires `owner|admin|manager|inventory_staff`, validates unit compatibility, blocks negative stock, creates immutable `inventoryMovements` doc, updates `stockQty` + `lowStockCount` + `auditLogs` transactionally with `idempotencyKey`).
-   - `listProducts`, `listProductMovements`, `importProductsCsv` (validates rows server-side and commits with idempotency).
-   - `upsertCustomer`, `listCustomers` (enforces `owner|admin|manager` for `creditLimitMinor > 0`).
-   - Demo tenant sample seeding inside `bootstrapDemoBusiness` (4 Pune kirana products + 2 sample customers).
+   - `Sale`, `SaleLineItem`, `SaleTender`, `LedgerEvent`, `Invoice`, `OfflineSaleDraft`, `PaymentMethod` (`cash | upi | card | credit`).
+   - Deterministic `computeSaleTotals` helper (server-authoritative line totals, tax in bps, item/cart discount in integer paise, COGS estimate, split tender reconciliation: `paidMinor + creditMinor === grandTotalMinor`). Never trust client totals or card PAN/CVV!
+   - Zod schemas for `CreateSaleInput`, `RecordCustomerPaymentInput`, `ReverseSaleInput`, `ListSalesInput`, `ListLedgerEventsInput`.
+2. **Cloud Functions (`functions/src/sales/`, `functions/src/ledger/`):**
+   - `createSale`: transactional & idempotent (`idempotencyKey`); loads authoritative product prices/costs/units and customer record from Firestore; recomputes totals server-side; validates stock availability (`nextStock >= 0`) and customer credit limit (`balance + creditMinor <= creditLimitMinor` when `creditLimitMinor > 0`, or rejects credit sale without customer); deducts stock and writes `inventoryMovements`; posts immutable `sale` and `ledgerEvents` (`sale_debit` / `payment_credit` for khata); creates `invoices/{invoiceId}` with sequential/unique receipt number; updates `dashboardSummary/current` (`todaySalesMinor`, `paymentsReceivedMinor`, `creditGivenMinor`, `outstandingReceivablesMinor`, `estimatedGrossProfitMinor`, `lowStockCount`); writes `auditLogs`.
+   - `recordCustomerPayment`: transactional & idempotent; posts immutable `payment` `ledgerEvent`, decrements `customers/{id}.balanceProjectionMinor` (never allowing client-supplied balance), updates `dashboardSummary.paymentsReceivedMinor` and `outstandingReceivablesMinor`, generates payment receipt summary.
+   - `reverseSale`: requires `owner | admin | manager`; transactional & idempotent; validates sale not already reversed; restores stock via `return` `inventoryMovements`; posts reversal `ledgerEvents` referencing `reversalOfEventId` with `reason`; marks original sale `status: 'reversed'`; updates `dashboardSummary` and `auditLogs`.
+   - `listSales`, `listLedgerEvents`, `reconcileCustomerBalance` (server-side reconciliation recomputing customer balance from authoritative `ledgerEvents`).
 3. **Firestore Rules & Indexes (`firebase/`):**
-   - Active member read access for `products`, `inventoryMovements`, `customers`; direct client writes denied (`allow write: if false;`).
-   - Composite indexes for product/customer/movement queries.
-   - Emulator rules & E2E tests for unit mismatch denial, negative stock denial, cashier stock-adjustment denial, duplicate idempotency, and cross-tenant isolation.
-4. **Web & Mobile UI:**
-   - Inventory catalogue with search, category/low-stock filters, Add/Edit product, Stock Adjustment review & confirm modal, Movement history view, and CSV import preview (Web).
-   - Customer CRM list/search, Add/Edit customer with consent & preferred language.
+   - Active member read on `sales`, `ledgerEvents`, `invoices`; direct client writes denied (`allow write: if false;`), enforcing append-only ledger immutability.
+4. **Web & Mobile POS + Khata UI:**
+   - Fast search/barcode POS cart, quantity + unit picker, discount, split tender (`cash`/`upi`/`card`/`credit`), customer selector for credit/partial payment, explicit review & confirm modal, receipt view, and sale reversal flow (for authorized roles).
+   - Khata due list, customer ledger statement, partial/full payment recording, and WhatsApp/text payment reminder draft (draft only, never auto-sent).
+   - Offline Draft Queue (`packages/api-client` / local storage adapter) labeling unsynced drafts with stable `idempotencyKey` and revalidating on sync without silent overwrites.
 
 ## Acceptance criteria
-- [x] Stock mutations write immutable `inventoryMovements` and update `products/{id}.stockQty` atomically.
-- [x] Incompatible unit adjustments (e.g. `l` on a `kg` product without conversion) are rejected server-side.
-- [x] Cashiers cannot adjust stock or raise customer credit limits; cross-tenant access denied.
-- [x] CSV import shows row-level validation preview before commit.
+- [x] Server recomputes all totals, COGS, and taxes from authoritative product docs; tampered client totals are ignored.
+- [x] Duplicate `createSale` / `recordCustomerPayment` / `reverseSale` retries with the same `idempotencyKey` post once.
+- [x] Partial payments update customer balance accurately and reconcile against `ledgerEvents`.
+- [x] Sale reversals reference original event/sale IDs, restore stock, and adjust balance/summary cleanly.
+- [x] Concurrent sales respect stock availability; cross-tenant & unauthorized reversal attempts denied.
 - [x] All unit, function, emulator rules/E2E tests, lint, typecheck, and builds pass.

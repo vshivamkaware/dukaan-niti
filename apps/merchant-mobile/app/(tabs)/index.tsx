@@ -1,8 +1,9 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { formatInr } from '@dukaan-niti/domain';
 import { getDictionary } from '@dukaan-niti/localization';
-import { colors, radii, spacing, typography } from '@dukaan-niti/ui-tokens';
+import { colors, radii, spacing, touchTargets, typography } from '@dukaan-niti/ui-tokens';
 import { useMerchantSession } from '../../src/context/MerchantSessionContext';
 
 export default function HomeDashboardScreen() {
@@ -49,6 +50,10 @@ export default function HomeDashboardScreen() {
             {dict.roles[membership.role]} · {business.city}, {business.state}
           </Text>
         </View>
+
+        <Pressable onPress={() => router.push('/pos')} style={styles.newSaleCta}>
+          <Text style={styles.newSaleCtaText}>+ {dict.newSaleButton}</Text>
+        </Pressable>
 
         <View style={styles.kpiGrid}>
           {kpis.map(([label, amountMinor]) => (
@@ -124,5 +129,17 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: typography.bodySize,
     lineHeight: typography.bodySize * typography.lineHeightMultiplier,
+  },
+  newSaleCta: {
+    minHeight: touchTargets.minimumDp,
+    borderRadius: radii.md,
+    backgroundColor: colors.brandPrimary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  newSaleCtaText: {
+    color: colors.textOnBrand,
+    fontSize: typography.titleSize,
+    fontWeight: '700',
   },
 });

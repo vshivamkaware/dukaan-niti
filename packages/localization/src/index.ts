@@ -92,6 +92,21 @@ export interface TranslationDictionary {
   consentGranted: string;
   consentNotGranted: string;
   confirmStockAdjustmentTitle: string;
+  posTitle: string;
+  newSaleButton: string;
+  cartEmpty: string;
+  discountLabel: string;
+  grandTotalLabel: string;
+  reviewAndConfirmSale: string;
+  postSaleButton: string;
+  saveOfflineDraftButton: string;
+  offlineQueueTitle: string;
+  syncNowButton: string;
+  khataDueListTitle: string;
+  recordPaymentButton: string;
+  reverseSaleButton: string;
+  receiptTitle: string;
+  reminderDraftButton: string;
   roles: Record<BusinessRole, string>;
 }
 
@@ -188,6 +203,21 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     consentGranted: 'WhatsApp/SMS Opt-In',
     consentNotGranted: 'No Messaging Consent',
     confirmStockAdjustmentTitle: 'Review & Confirm Stock Adjustment',
+    posTitle: 'Point of Sale (Billing)',
+    newSaleButton: 'New Sale',
+    cartEmpty: 'Cart is empty. Tap a product to add it.',
+    discountLabel: 'Discount (INR)',
+    grandTotalLabel: 'Grand Total',
+    reviewAndConfirmSale: 'Review & Confirm Sale',
+    postSaleButton: 'Confirm & Post Sale',
+    saveOfflineDraftButton: 'Save Offline Draft',
+    offlineQueueTitle: 'Unsynced Offline Drafts',
+    syncNowButton: 'Sync Drafts',
+    khataDueListTitle: 'Khata & Receivables',
+    recordPaymentButton: 'Record Payment',
+    reverseSaleButton: 'Reverse Sale',
+    receiptTitle: 'Sale Receipt',
+    reminderDraftButton: 'Draft Reminder',
     roles: {
       business_owner: 'Owner',
       business_admin: 'Admin',
@@ -286,6 +316,21 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     consentGranted: 'संदेश संमती दिली',
     consentNotGranted: 'संमती नाही',
     confirmStockAdjustmentTitle: 'स्टॉक बदल तपासा आणि मंजूर करा',
+    posTitle: 'बिलिंग (POS)',
+    newSaleButton: 'नवीन बिल',
+    cartEmpty: 'कार्ट रिकामा आहे. वस्तू जोडण्यासाठी उत्पादनावर टॅप करा.',
+    discountLabel: 'सूट (रुपये)',
+    grandTotalLabel: 'एकूण रक्कम',
+    reviewAndConfirmSale: 'बिल तपासा आणि मंजूर करा',
+    postSaleButton: 'बिल पक्के करा',
+    saveOfflineDraftButton: 'ऑफलाइन मसुदा जतन करा',
+    offlineQueueTitle: 'सिंक न झालेले ऑफलाइन मसुदे',
+    syncNowButton: 'आता सिंक करा',
+    khataDueListTitle: 'उधारी खाते (Khata)',
+    recordPaymentButton: 'जमा नोंदवा',
+    reverseSaleButton: 'बिल रद्द / रिव्हर्स करा',
+    receiptTitle: 'विक्री पावती',
+    reminderDraftButton: 'आठवण मसुदा तयार करा',
     roles: {
       business_owner: 'मालक',
       business_admin: 'अ‍ॅडमिन',
@@ -383,6 +428,21 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     consentGranted: 'मैसेज सहमति है',
     consentNotGranted: 'सहमति नहीं',
     confirmStockAdjustmentTitle: 'स्टॉक बदलाव जांचें और पुष्टि करें',
+    posTitle: 'बिलिंग (POS)',
+    newSaleButton: 'नया बिल',
+    cartEmpty: 'कार्ट खाली है। उत्पाद जोड़ने के लिए टैप करें।',
+    discountLabel: 'छूट (रुपये)',
+    grandTotalLabel: 'कुल राशि',
+    reviewAndConfirmSale: 'बिल जांचें और पुष्टि करें',
+    postSaleButton: 'बिल पक्का करें',
+    saveOfflineDraftButton: 'ऑफलाइन ड्राफ्ट सहेजें',
+    offlineQueueTitle: 'सिंक न हुए ऑफलाइन ड्राफ्ट',
+    syncNowButton: 'अभी सिंक करें',
+    khataDueListTitle: 'उधार खाता (Khata)',
+    recordPaymentButton: 'भुगतान दर्ज करें',
+    reverseSaleButton: 'बिल रिवर्स करें',
+    receiptTitle: 'बिक्री रसीद',
+    reminderDraftButton: 'रिमाइंडर ड्राफ्ट बनाएं',
     roles: {
       business_owner: 'मालिक',
       business_admin: 'एडमिन',
@@ -482,6 +542,21 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     consentGranted: 'Messaging Consent Hai',
     consentNotGranted: 'Consent Nahi Hai',
     confirmStockAdjustmentTitle: 'Stock Adjustment Review & Confirm',
+    posTitle: 'POS Billing',
+    newSaleButton: 'Naya Bill',
+    cartEmpty: 'Cart khali hai. Product tap karke add karein.',
+    discountLabel: 'Discount (INR)',
+    grandTotalLabel: 'Grand Total',
+    reviewAndConfirmSale: 'Bill Review & Confirm',
+    postSaleButton: 'Confirm & Post Sale',
+    saveOfflineDraftButton: 'Offline Draft Save karein',
+    offlineQueueTitle: 'Unsynced Offline Drafts',
+    syncNowButton: 'Sync Now',
+    khataDueListTitle: 'Khata & Udhaar',
+    recordPaymentButton: 'Payment Record karein',
+    reverseSaleButton: 'Sale Reverse karein',
+    receiptTitle: 'Sale Receipt',
+    reminderDraftButton: 'Reminder Draft banayein',
     roles: {
       business_owner: 'Owner',
       business_admin: 'Admin',

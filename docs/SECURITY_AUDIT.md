@@ -13,3 +13,7 @@
 
 ## Phase 2 — Inventory & Customer Foundation (Verified 2026-12-05)
 - **Server-authoritative stock & customer credit limits:** Direct client writes to `products`, `inventoryMovements`, and `customers` are denied in `firestore.rules`. `adjustStock` rejects `cashier` role (403) and unit mismatches (400); `upsertCustomer` rejects `cashier` setting `creditLimitMinor > 0` (403) and preserves server-derived `balanceProjectionMinor`.
+
+## Phase 3 — POS & Khata (Verified 2026-12-05)
+- **Financial immutability & server recomputation:** `createSale` ignores client totals and recomputes subtotal, tax, COGS, and tender reconciliation strictly from Firestore product prices/costs. `sales`, `ledgerEvents`, and `invoices` are read-only for clients in `firestore.rules`.
+- **Reversal RBAC & credit safety:** `reverseSale` rejects `cashier` (403) and appends `sale_reversal_credit` events referencing `reversalOfEventId` instead of mutating or deleting past ledger entries. `recordCustomerPayment` blocks overpayment above current balance. No card numbers/CVVs are stored.

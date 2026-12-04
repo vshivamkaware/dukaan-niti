@@ -5,8 +5,10 @@ import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/h
 import * as businessService from './businesses/businessService.js';
 import * as customerService from './customers/customerService.js';
 import * as inventoryService from './inventory/inventoryService.js';
+import * as ledgerService from './ledger/ledgerService.js';
 import { requireAuthActor } from './lib/auth.js';
 import { toHttpsError } from './lib/errors.js';
+import * as salesService from './sales/salesService.js';
 
 if (getApps().length === 0) {
   initializeApp();
@@ -114,4 +116,28 @@ export const upsertCustomer = wrapAuthedCallable((actor, data) =>
 
 export const listCustomers = wrapAuthedCallable((actor, data) =>
   customerService.listCustomers(db, actor, data),
+);
+
+export const createSale = wrapAuthedCallable((actor, data) =>
+  salesService.createSale(db, actor, data),
+);
+
+export const reverseSale = wrapAuthedCallable((actor, data) =>
+  salesService.reverseSale(db, actor, data),
+);
+
+export const listSales = wrapAuthedCallable((actor, data) =>
+  salesService.listSales(db, actor, data),
+);
+
+export const recordCustomerPayment = wrapAuthedCallable((actor, data) =>
+  ledgerService.recordCustomerPayment(db, actor, data),
+);
+
+export const listLedgerEvents = wrapAuthedCallable((actor, data) =>
+  ledgerService.listLedgerEvents(db, actor, data),
+);
+
+export const reconcileCustomerBalance = wrapAuthedCallable((actor, data) =>
+  ledgerService.reconcileCustomerBalance(db, actor, data),
 );
