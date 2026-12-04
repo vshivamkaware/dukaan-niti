@@ -5,3 +5,8 @@
 - **Secrets & client bundle separation:** `.env.example` contains variable names only; `.gitignore` blocks `.env*`, service account JSONs, and keystores; `GEMINI_API_KEY` has no `NEXT_PUBLIC_*` / `EXPO_PUBLIC_*` prefix.
 - **Admin/Merchant surface isolation:** `apps/platform-admin` and `apps/merchant-web` are separate Next.js applications with separate origins/bundles.
 - **Functions CORS & region:** `healthCheck` explicitly sets `region: 'asia-south1'` and `cors: false`.
+
+## Phase 1 — Merchant Identity & Shop Setup (Verified 2026-12-05)
+- **Server-authoritative memberships & invites:** All writes to `users/{uid}`, `users/{uid}/memberships/{businessId}`, `businesses/{businessId}`, `businesses/{businessId}/members/{uid}`, `staffInvites`, `inviteCodes`, `dashboardSummary`, and `auditLogs` are denied to direct client writes in `firestore.rules`.
+- **No self-assigned owner/admin:** `inviteStaff` forbids `business_owner` and forbids `business_admin` from inviting another `business_admin`; `acceptStaffInvite` reads role strictly from the server-stored invite record.
+- **Cross-tenant isolation:** Verified in both `rules.test.ts` (Owner A denied read on `businesses/biz_b`) and `phase1-e2e.test.ts` (Owner B receives HTTP 403 `permission-denied` from `getBusinessContext` on Business A).

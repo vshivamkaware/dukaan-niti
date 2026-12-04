@@ -7,8 +7,8 @@ Status key: `Not Started` | `In Progress` | `Implemented` | `Testing` | `Verifie
 | Phase | Scope | Status | Notes |
 |---|---|---|---|
 | Phase 0 — Foundation | Monorepo, Expo/Next shells, shared packages, tokens, i18n, Emulator Suite, CI | Verified | `pnpm lint`, `typecheck`, `test`, `build`, `expo-doctor` (20/20), and `emulators:test` passed |
-| Phase 1 — Identity & Shop Setup | Firebase Auth, user profile, create/join business, roles, shop profile, demo tenant, dashboard | In Progress | Designing vertical slice & backend contracts |
-| Phase 2 — Inventory & Customer Foundation | Products, units/conversions, stock movements, customers, search/filter/pagination, CSV preview | Not Started | Depends on Phase 1 |
+| Phase 1 — Identity & Shop Setup | Firebase Auth, user profile, create/join business, roles, shop profile, demo tenant, dashboard | Verified | 26 unit tests + 5 Emulator E2E/rules tests + Expo/Next builds passed |
+| Phase 2 — Inventory & Customer Foundation | Products, units/conversions, stock movements, customers, search/filter/pagination, CSV preview | In Progress | Planning vertical slice |
 | Phase 3 — POS & Khata | Cart, sales, split tender, credit sales, payments, immutable ledger events, receipts, reversals, offline queue | Not Started | Depends on Phase 2 |
 | Phase 4 — Supplier Bill Scanner & Margin Guard | Image upload, structured extraction, confidence, editable review, price comparison, alerts, purchase confirm | Not Started | Depends on Phase 2 & 3 |
 | Phase 5 — AI Copilot & Voice-to-Ledger | Multilingual text/voice, allowlisted tools, preview/confirm/cancel, audit, quotas, fallback | Not Started | Depends on Phase 3 & 4 |

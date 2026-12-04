@@ -1,9 +1,11 @@
-import type { SupportedLanguage } from '@dukaan-niti/domain';
+import type { BusinessRole, SupportedLanguage } from '@dukaan-niti/domain';
 
 export interface TranslationDictionary {
   appName: string;
   tagline: string;
   languageLabel: string;
+  chooseLanguageTitle: string;
+  chooseLanguageSubtitle: string;
   foundationStatusTitle: string;
   foundationStatusBody: string;
   emulatorReady: string;
@@ -16,6 +18,60 @@ export interface TranslationDictionary {
   navInventory: string;
   navKhata: string;
   navMore: string;
+  // Auth & profile
+  signInTitle: string;
+  signUpTitle: string;
+  signInButton: string;
+  signUpButton: string;
+  switchToSignUp: string;
+  switchToSignIn: string;
+  emailLabel: string;
+  passwordLabel: string;
+  fullNameLabel: string;
+  signOutButton: string;
+  permissionRationaleTitle: string;
+  permissionRationaleBody: string;
+  // Onboarding
+  onboardingTitle: string;
+  onboardingSubtitle: string;
+  createShopTab: string;
+  joinShopTab: string;
+  demoShopTab: string;
+  shopNameLabel: string;
+  shopCategoryLabel: string;
+  shopAddressLabel: string;
+  shopCityLabel: string;
+  shopStateLabel: string;
+  shopPincodeLabel: string;
+  createShopButton: string;
+  inviteCodeLabel: string;
+  joinShopButton: string;
+  launchDemoButton: string;
+  demoBannerTitle: string;
+  demoBannerBody: string;
+  // Dashboard
+  todaySalesLabel: string;
+  paymentsReceivedLabel: string;
+  creditGivenLabel: string;
+  expensesLabel: string;
+  estimatedProfitLabel: string;
+  profitDisclaimer: string;
+  alertsTitle: string;
+  alertsEmpty: string;
+  recentActivityTitle: string;
+  recentActivityEmpty: string;
+  // Settings & Staff
+  shopProfileTitle: string;
+  saveShopProfileButton: string;
+  staffTitle: string;
+  inviteStaffButton: string;
+  staffInviteCreated: string;
+  permissionDeniedMessage: string;
+  emptyShopsMessage: string;
+  retryButton: string;
+  comingSoonTitle: string;
+  comingSoonBody: string;
+  roles: Record<BusinessRole, string>;
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
@@ -23,11 +79,13 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     appName: 'Dukaan-Niti',
     tagline: 'AI Margin & Operations Copilot for Local Retailers',
     languageLabel: 'English',
+    chooseLanguageTitle: 'Choose your preferred shop language',
+    chooseLanguageSubtitle: 'You can change this anytime in Shop Settings.',
     foundationStatusTitle: 'Phase 0 Foundation Ready',
     foundationStatusBody:
       'Merchant workspace, design tokens, and Firebase Emulator bindings are configured.',
     emulatorReady: 'Local Emulator Mode',
-    offlineLabel: 'Offline ready',
+    offlineLabel: 'Offline — showing last synced view',
     loadingLabel: 'Loading...',
     adminConsoleTitle: 'Dukaan-Niti Platform Console',
     adminConsoleSubtitle: 'Internal Operations & Tenant Governance Shell',
@@ -36,15 +94,76 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navInventory: 'Inventory',
     navKhata: 'Khata',
     navMore: 'More',
+    signInTitle: 'Sign in to your Dukaan',
+    signUpTitle: 'Create your Merchant Account',
+    signInButton: 'Sign In',
+    signUpButton: 'Create Account',
+    switchToSignUp: 'New shopkeeper? Create account',
+    switchToSignIn: 'Already registered? Sign in',
+    emailLabel: 'Email Address',
+    passwordLabel: 'Password (min 6 characters)',
+    fullNameLabel: 'Your Name',
+    signOutButton: 'Sign Out',
+    permissionRationaleTitle: 'Privacy & Permissions Promise',
+    permissionRationaleBody:
+      'Your shop data stays isolated to your business. Camera and microphone permissions are only requested later when you scan bills or speak to Copilot.',
+    onboardingTitle: 'Set up your Shop Workspace',
+    onboardingSubtitle: 'Create your store, join as staff with an invite code, or try Demo mode.',
+    createShopTab: 'Create Shop',
+    joinShopTab: 'Join with Code',
+    demoShopTab: 'Try Demo',
+    shopNameLabel: 'Shop Name',
+    shopCategoryLabel: 'Shop Type',
+    shopAddressLabel: 'Shop Address',
+    shopCityLabel: 'City',
+    shopStateLabel: 'State',
+    shopPincodeLabel: 'Pincode (6 digits)',
+    createShopButton: 'Create Shop & Open Dashboard',
+    inviteCodeLabel: 'Staff Invite Code',
+    joinShopButton: 'Join Shop',
+    launchDemoButton: 'Launch Sample Pune Kirana Demo',
+    demoBannerTitle: 'DEMO STORE — Sample Data Only',
+    demoBannerBody:
+      'You are viewing a clearly labelled Pune kirana demo workspace. Numbers below are sample illustrations.',
+    todaySalesLabel: "Today's Sales",
+    paymentsReceivedLabel: 'Payments Received',
+    creditGivenLabel: 'Credit Given (Udhar)',
+    expensesLabel: 'Expenses',
+    estimatedProfitLabel: 'Est. Gross Profit',
+    profitDisclaimer: 'Estimated gross profit = Sales minus purchase cost. Revenue is not profit.',
+    alertsTitle: 'Stock, Expiry & Supplier Alerts',
+    alertsEmpty: 'No alerts yet. Alerts appear once inventory and supplier bills are added.',
+    recentActivityTitle: 'Recent Ledger Activity',
+    recentActivityEmpty: 'No sales or ledger entries recorded yet.',
+    shopProfileTitle: 'Shop Profile & Language',
+    saveShopProfileButton: 'Save Shop Profile',
+    staffTitle: 'Staff & Role Access',
+    inviteStaffButton: 'Generate Staff Invite Code',
+    staffInviteCreated: 'Share this invite code with your staff member:',
+    permissionDeniedMessage: 'Only a Business Owner or Business Admin can change shop settings.',
+    emptyShopsMessage: 'No shop linked to your account yet.',
+    retryButton: 'Retry',
+    comingSoonTitle: 'Module Ready in Next Phase',
+    comingSoonBody:
+      'Identity, shop setup, and staff roles are live. Inventory, POS/Khata, and AI Copilot unlock in the upcoming phases.',
+    roles: {
+      business_owner: 'Owner',
+      business_admin: 'Admin',
+      manager: 'Manager',
+      cashier: 'Cashier',
+      inventory_staff: 'Inventory Staff',
+    },
   },
   mr: {
     appName: 'दुकान-नीती',
     tagline: 'स्थानिक दुकानदारांसाठी एआय नफा आणि व्यवहार सहाय्यक',
     languageLabel: 'मराठी',
+    chooseLanguageTitle: 'तुमची दुकानाची भाषा निवडा',
+    chooseLanguageSubtitle: 'तुम्ही सेटिंग्जमध्ये कधीही भाषा बदलू शकता.',
     foundationStatusTitle: 'टप्पा ० पायाभूत रचना तयार',
     foundationStatusBody: 'व्यापारी कार्यक्षेत्र, डिझाइन टोकन्स आणि फायरबेस एम्युलेटर जोडणी सज्ज आहे.',
     emulatorReady: 'लोकल एम्युलेटर मोड',
-    offlineLabel: 'ऑफलाइन तयार',
+    offlineLabel: 'ऑफलाइन — शेवटची जतन केलेली माहिती दिसत आहे',
     loadingLabel: 'लोड होत आहे...',
     adminConsoleTitle: 'दुकान-नीती प्लॅटफॉर्म कन्सोल',
     adminConsoleSubtitle: 'अंतर्गत संचालन आणि दुकान नियंत्रण प्रणाली',
@@ -53,15 +172,75 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navInventory: 'मालसाठा',
     navKhata: 'खाते',
     navMore: 'अधिक',
+    signInTitle: 'तुमच्या दुकानात लॉगिन करा',
+    signUpTitle: 'नवीन व्यापारी खाते तयार करा',
+    signInButton: 'लॉगिन करा',
+    signUpButton: 'खाते तयार करा',
+    switchToSignUp: 'नवीन दुकानदार? खाते उघडा',
+    switchToSignIn: 'आधीच खाते आहे? लॉगिन करा',
+    emailLabel: 'ईमेल पत्ता',
+    passwordLabel: 'पासवर्ड (किमान ६ अक्षरे)',
+    fullNameLabel: 'तुमचे नाव',
+    signOutButton: 'बाहेर पडा',
+    permissionRationaleTitle: 'गोपनीयता आणि परवानगी माहिती',
+    permissionRationaleBody:
+      'तुमच्या दुकानाचा डेटा फक्त तुमच्याच व्यवसायापुरता सुरक्षित राहतो. बिल स्कॅन किंवा व्हॉइस वापरतानाच कॅमेरा/माइक परवानगी विचारली जाईल.',
+    onboardingTitle: 'तुमचे दुकान सुरू करा',
+    onboardingSubtitle: 'नवीन दुकान जोडा, आमंत्रण कोडने सामील व्हा किंवा डेमो पहा.',
+    createShopTab: 'नवीन दुकान',
+    joinShopTab: 'कोडने सामील व्हा',
+    demoShopTab: 'डेमो पहा',
+    shopNameLabel: 'दुकानाचे नाव',
+    shopCategoryLabel: 'दुकानाचा प्रकार',
+    shopAddressLabel: 'दुकानाचा पत्ता',
+    shopCityLabel: 'शहर',
+    shopStateLabel: 'राज्य',
+    shopPincodeLabel: 'पिनकोड (६ अंकी)',
+    createShopButton: 'दुकान तयार करा',
+    inviteCodeLabel: 'कर्मचारी आमंत्रण कोड',
+    joinShopButton: 'दुकानात सामील व्हा',
+    launchDemoButton: 'पुणे किराणा डेमो दुकान सुरू करा',
+    demoBannerTitle: 'डेमो दुकान — फक्त नमुना माहिती',
+    demoBannerBody: 'तुम्ही नमुना पुणे किराणा डेमो पाहत आहात. ही वास्तविक विक्री आकडेवारी नाही.',
+    todaySalesLabel: 'आजची विक्री',
+    paymentsReceivedLabel: 'मिळालेले पैसे',
+    creditGivenLabel: 'दिलेली उधारी',
+    expensesLabel: 'खर्च',
+    estimatedProfitLabel: 'अंदाजे ढोबळ नफा',
+    profitDisclaimer: 'अंदाजे नफा = विक्री वजा खरेदी खर्च. एकूण विक्री म्हणजे नफा नव्हे.',
+    alertsTitle: 'स्टॉक, मुदत आणि पुरवठादार सूचना',
+    alertsEmpty: 'अद्याप कोणतीही सूचना नाही. मालसाठा आणि बिले जोडल्यावर सूचना दिसतील.',
+    recentActivityTitle: 'अलीकडील व्यवहार',
+    recentActivityEmpty: 'अद्याप कोणतीही विक्री किंवा खाते नोंद नाही.',
+    shopProfileTitle: 'दुकानाची माहिती आणि भाषा',
+    saveShopProfileButton: 'माहिती जतन करा',
+    staffTitle: 'कर्मचारी आणि अधिकार',
+    inviteStaffButton: 'आमंत्रण कोड तयार करा',
+    staffInviteCreated: 'हा आमंत्रण कोड तुमच्या कर्मचाऱ्यासोबत शेअर करा:',
+    permissionDeniedMessage: 'फक्त दुकान मालक किंवा अ‍ॅडमिनच ही माहिती बदलू शकतात.',
+    emptyShopsMessage: 'तुमच्या खात्याशी अद्याप कोणतेही दुकान जोडलेले नाही.',
+    retryButton: 'पुन्हा प्रयत्न करा',
+    comingSoonTitle: 'पुढील टप्प्यात उपलब्ध',
+    comingSoonBody:
+      'लॉगिन, दुकान सेटअप आणि कर्मचारी अधिकार सुरू आहेत. मालसाठा, पीओएस आणि एआय पुढील टप्प्यात येतील.',
+    roles: {
+      business_owner: 'मालक',
+      business_admin: 'अ‍ॅडमिन',
+      manager: 'मॅनेजर',
+      cashier: 'कॅशियर',
+      inventory_staff: 'स्टॉक कर्मचारी',
+    },
   },
   hi: {
     appName: 'दुकान-नीति',
     tagline: 'स्थानीय दुकानदारों के लिए एआई मार्जिन और संचालन सहायक',
     languageLabel: 'हिन्दी',
+    chooseLanguageTitle: 'अपनी दुकान की भाषा चुनें',
+    chooseLanguageSubtitle: 'आप इसे दुकान की सेटिंग्स में कभी भी बदल सकते हैं।',
     foundationStatusTitle: 'चरण 0 आधार तैयार',
     foundationStatusBody: 'व्यापारी कार्यक्षेत्र, डिज़ाइन टोकन और फायरबेस एम्युलेटर सेटअप तैयार है।',
     emulatorReady: 'लोकल एम्युलेटर मोड',
-    offlineLabel: 'ऑफलाइन तैयार',
+    offlineLabel: 'ऑफलाइन — अंतिम सहेजा गया डेटा दिख रहा है',
     loadingLabel: 'लोड हो रहा है...',
     adminConsoleTitle: 'दुकान-नीति प्लेटफ़ॉर्म कंसोल',
     adminConsoleSubtitle: 'आंतरिक संचालन और स्टोर प्रबंधन शेल',
@@ -70,16 +249,75 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navInventory: 'स्टॉक',
     navKhata: 'खाता',
     navMore: 'और',
+    signInTitle: 'अपनी दुकान में लॉगिन करें',
+    signUpTitle: 'नया व्यापारी खाता बनाएं',
+    signInButton: 'लॉगिन करें',
+    signUpButton: 'खाता बनाएं',
+    switchToSignUp: 'नए दुकानदार? खाता बनाएं',
+    switchToSignIn: 'पहले से खाता है? लॉगिन करें',
+    emailLabel: 'ईमेल पता',
+    passwordLabel: 'पासवर्ड (कम से कम 6 अक्षर)',
+    fullNameLabel: 'आपका नाम',
+    signOutButton: 'लॉगआउट',
+    permissionRationaleTitle: 'गोपनीयता और अनुमति भरोसा',
+    permissionRationaleBody:
+      'आपकी दुकान का डेटा आपके व्यवसाय तक सुरक्षित रहता है। बिल स्कैन या वॉइस सहायक के समय ही कैमरा/माइक अनुमति मांगी जाएगी।',
+    onboardingTitle: 'अपनी दुकान सेटअप करें',
+    onboardingSubtitle: 'नई दुकान बनाएं, स्टाफ कोड से जुड़ें या डेमो मोड आज़माएं।',
+    createShopTab: 'नई दुकान',
+    joinShopTab: 'कोड से जुड़ें',
+    demoShopTab: 'डेमो देखें',
+    shopNameLabel: 'दुकान का नाम',
+    shopCategoryLabel: 'दुकान का प्रकार',
+    shopAddressLabel: 'दुकान का पता',
+    shopCityLabel: 'शहर',
+    shopStateLabel: 'राज्य',
+    shopPincodeLabel: 'पिनकोड (6 अंक)',
+    createShopButton: 'दुकान बनाएं',
+    inviteCodeLabel: 'स्टाफ आमंत्रण कोड',
+    joinShopButton: 'दुकान से जुड़ें',
+    launchDemoButton: 'पुणे किराना डेमो शुरू करें',
+    demoBannerTitle: 'डेमो स्टोर — केवल नमूना डेटा',
+    demoBannerBody: 'आप नमूना पुणे किराना डेमो देख रहे हैं। ये वास्तविक लेनदेन नहीं हैं।',
+    todaySalesLabel: 'आज की बिक्री',
+    paymentsReceivedLabel: 'प्राप्त भुगतान',
+    creditGivenLabel: 'दी गई उधारी',
+    expensesLabel: 'खर्च',
+    estimatedProfitLabel: 'अनुमानित सकल लाभ',
+    profitDisclaimer: 'अनुमानित लाभ = बिक्री घटा खरीद लागत। कुल बिक्री लाभ नहीं है।',
+    alertsTitle: 'स्टॉक, एक्सपायरी और सप्लायर अलर्ट',
+    alertsEmpty: 'अभी कोई अलर्ट नहीं है। स्टॉक और बिल जोड़ने पर अलर्ट दिखेंगे।',
+    recentActivityTitle: 'हालिया खाता गतिविधि',
+    recentActivityEmpty: 'अभी तक कोई बिक्री या खाता प्रविष्टि नहीं है।',
+    shopProfileTitle: 'दुकान प्रोफ़ाइल और भाषा',
+    saveShopProfileButton: 'प्रोफ़ाइल सहेजें',
+    staffTitle: 'स्टाफ और भूमिकाएं',
+    inviteStaffButton: 'स्टाफ आमंत्रण कोड बनाएं',
+    staffInviteCreated: 'यह आमंत्रण कोड अपने स्टाफ के साथ साझा करें:',
+    permissionDeniedMessage: 'केवल मालिक या एडमिन ही दुकान की सेटिंग बदल सकते हैं।',
+    emptyShopsMessage: 'आपके खाते से अभी कोई दुकान नहीं जुड़ी है।',
+    retryButton: 'पुनः प्रयास करें',
+    comingSoonTitle: 'अगले चरण में उपलब्ध',
+    comingSoonBody: 'लॉगिन, दुकान सेटअप और स्टाफ भूमिकाएं सक्रिय हैं। स्टॉक, बिलिंग और एआई अगले चरणों में जुड़ेंगे।',
+    roles: {
+      business_owner: 'मालिक',
+      business_admin: 'एडमिन',
+      manager: 'मैनेजर',
+      cashier: 'कैशियर',
+      inventory_staff: 'स्टॉक स्टाफ',
+    },
   },
   hinglish: {
     appName: 'Dukaan-Niti',
     tagline: 'Local dukaanon ke liye AI Margin aur Operations Copilot',
     languageLabel: 'Hinglish',
+    chooseLanguageTitle: 'Apni dukaan ki bhasha chunein',
+    chooseLanguageSubtitle: 'Aap ise Shop Settings mein kabhi bhi badal sakte hain.',
     foundationStatusTitle: 'Phase 0 Foundation Taiyaar',
     foundationStatusBody:
       'Merchant workspace, design tokens, aur Firebase Emulator setup ready hai.',
     emulatorReady: 'Local Emulator Mode',
-    offlineLabel: 'Offline ready',
+    offlineLabel: 'Offline — last synced data dikh raha hai',
     loadingLabel: 'Load ho raha hai...',
     adminConsoleTitle: 'Dukaan-Niti Platform Console',
     adminConsoleSubtitle: 'Internal Operations & Store Governance Shell',
@@ -88,6 +326,64 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     navInventory: 'Stock',
     navKhata: 'Khata',
     navMore: 'More',
+    signInTitle: 'Apni Dukaan mein Sign In karein',
+    signUpTitle: 'Naya Merchant Account banayein',
+    signInButton: 'Sign In',
+    signUpButton: 'Account Banayein',
+    switchToSignUp: 'Naye shopkeeper hain? Account banayein',
+    switchToSignIn: 'Pehle se account hai? Sign In karein',
+    emailLabel: 'Email Address',
+    passwordLabel: 'Password (min 6 chars)',
+    fullNameLabel: 'Aapka Naam',
+    signOutButton: 'Sign Out',
+    permissionRationaleTitle: 'Privacy aur Permission Bharosa',
+    permissionRationaleBody:
+      'Aapka store data sirf aapke business ke liye safe rehta hai. Camera/mic permission sirf bill scan ya voice Copilot ke time li jaati hai.',
+    onboardingTitle: 'Apni Dukaan Setup karein',
+    onboardingSubtitle: 'Nayi shop banayein, invite code se join karein, ya Demo try karein.',
+    createShopTab: 'Create Shop',
+    joinShopTab: 'Join with Code',
+    demoShopTab: 'Try Demo',
+    shopNameLabel: 'Shop Name',
+    shopCategoryLabel: 'Shop Category',
+    shopAddressLabel: 'Shop Address',
+    shopCityLabel: 'City',
+    shopStateLabel: 'State',
+    shopPincodeLabel: 'Pincode (6 digits)',
+    createShopButton: 'Shop Banayein',
+    inviteCodeLabel: 'Staff Invite Code',
+    joinShopButton: 'Shop Join karein',
+    launchDemoButton: 'Sample Pune Kirana Demo chalayein',
+    demoBannerTitle: 'DEMO STORE — Sirf Sample Data',
+    demoBannerBody: 'Aap sample Pune kirana demo dekh rahe hain. Ye asli hisaab nahi hai.',
+    todaySalesLabel: 'Aaj ki Bikri',
+    paymentsReceivedLabel: 'Mile hue Paise',
+    creditGivenLabel: 'Di hui Udhaari',
+    expensesLabel: 'Kharcha',
+    estimatedProfitLabel: 'Est. Gross Profit',
+    profitDisclaimer: 'Est. Gross Profit = Sales minus purchase cost. Total sales profit nahi hai.',
+    alertsTitle: 'Stock, Expiry & Supplier Alerts',
+    alertsEmpty: 'Abhi koi alert nahi hai. Stock aur bills add karne par alerts dikhenge.',
+    recentActivityTitle: 'Recent Ledger Activity',
+    recentActivityEmpty: 'Abhi tak koi sale ya khata entry record nahi hui hai.',
+    shopProfileTitle: 'Shop Profile & Language',
+    saveShopProfileButton: 'Profile Save karein',
+    staffTitle: 'Staff & Role Access',
+    inviteStaffButton: 'Invite Code Banayein',
+    staffInviteCreated: 'Ye invite code apne staff member ko bhejein:',
+    permissionDeniedMessage: 'Sirf Business Owner ya Admin hi shop settings badal sakte hain.',
+    emptyShopsMessage: 'Aapke account se abhi koi shop linked nahi hai.',
+    retryButton: 'Retry',
+    comingSoonTitle: 'Agle Phase mein Available',
+    comingSoonBody:
+      'Login, shop setup, aur staff roles live hain. Stock, POS/Khata, aur AI Copilot agle phases mein aayenge.',
+    roles: {
+      business_owner: 'Owner',
+      business_admin: 'Admin',
+      manager: 'Manager',
+      cashier: 'Cashier',
+      inventory_staff: 'Inventory Staff',
+    },
   },
 };
 
@@ -95,6 +391,9 @@ export function getDictionary(language: SupportedLanguage = 'en'): TranslationDi
   return TRANSLATIONS[language];
 }
 
-export function t(language: SupportedLanguage, key: keyof TranslationDictionary): string {
+export function t(
+  language: SupportedLanguage,
+  key: Exclude<keyof TranslationDictionary, 'roles'>,
+): string {
   return TRANSLATIONS[language][key];
 }

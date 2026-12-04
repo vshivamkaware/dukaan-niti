@@ -1,99 +1,297 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { SUPPORTED_LANGUAGES, formatInr, type SupportedLanguage } from '@dukaan-niti/domain';
+import type { BusinessContextPayload } from '@dukaan-niti/api-client';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
+import { AuthView } from '../components/AuthView';
+import { OnboardingView } from '../components/OnboardingView';
+import { SettingsStaffView } from '../components/SettingsStaffView';
+import { getWebFirebase } from '../lib/firebase';
 
 export default function MerchantHomePage() {
   const [language, setLanguage] = useState<SupportedLanguage>('en');
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [context, setContext] = useState<BusinessContextPayload | null>(null);
+  const [loadingContext, setLoadingContext] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [section, setSection] = useState<'overview' | 'settings'>('overview');
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
   const dict = getDictionary(language);
-  const useEmulator = process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR !== 'false';
+
+  const loadContext = useCallback(async (businessId?: string) => {
+    setLoadingContext(true);
+    setError(null);
+    try {
+      const { api } = getWebFirebase();
+      const data = await api.getBusinessContext(businessId ? { businessId } : {});
+      setContext(data);
+      if (data.activeBusiness?.defaultLanguage) {
+        setLanguage(data.activeBusiness.defaultLanguage);
+      } else if (data.userProfile?.preferredLanguage) {
+        setLanguage(data.userProfile.preferredLanguage);
+      }
+      setShowOnboarding(!data.activeBusiness);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load shop workspace.');
+    } finally {
+      setLoadingContext(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const { auth } = getWebFirebase();
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthReady(true);
+      if (user) {
+        void loadContext();
+      } else {
+        setContext(null);
+      }
+    });
+    return () => unsub();
+  }, [loadContext]);
+
+  if (!authReady) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <p className="text-sm font-medium" style={{ color: colors.textSecondary }}>
+          {dict.loadingLabel}
+        </p>
+      </main>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <AuthView
+        language={language}
+        onChangeLanguage={setLanguage}
+        onAuthenticated={async () => {
+          await loadContext();
+        }}
+      />
+    );
+  }
+
+  if (loadingContext && !context) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <p className="text-sm font-medium" style={{ color: colors.textSecondary }}>
+          {dict.loadingLabel}
+        </p>
+      </main>
+    );
+  }
+
+  if (error && !context) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 p-6">
+        <p className="text-center text-sm" style={{ color: colors.danger }}>
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={() => void loadContext()}
+          className="min-h-11 rounded-xl px-5 font-semibold"
+          style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
+        >
+          {dict.retryButton}
+        </button>
+      </main>
+    );
+  }
+
+  if (showOnboarding || !context?.activeBusiness || !context.activeMembership) {
+    return (
+      <OnboardingView
+        language={language}
+        onCompleted={async (businessId) => {
+          setShowOnboarding(false);
+          await loadContext(businessId);
+        }}
+        onCancel={context?.activeBusiness ? () => setShowOnboarding(false) : undefined}
+      />
+    );
+  }
+
+  const business = context.activeBusiness;
+  const membership = context.activeMembership;
+  const summary = context.dashboardSummary;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 shadow-xs"
+    <div className="min-h-screen md:flex">
+      <aside
+        className="border-b p-5 md:min-h-screen md:w-64 md:border-r md:border-b-0"
         style={{ backgroundColor: colors.surface, borderColor: colors.border }}
       >
-        <div>
-          <span
-            className="inline-block rounded-full px-3 py-1 text-xs font-semibold"
-            style={{ backgroundColor: colors.brandSoft, color: colors.brandPrimary }}
-          >
-            {useEmulator ? dict.emulatorReady : 'Cloud Mode'}
-          </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">{dict.appName}</h1>
-          <p className="text-sm" style={{ color: colors.textSecondary }}>
-            {dict.tagline}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Language switcher">
-          {SUPPORTED_LANGUAGES.map((lang) => {
-            const active = lang === language;
-            return (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => setLanguage(lang)}
-                className="min-h-11 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors"
-                style={{
-                  backgroundColor: active ? colors.brandPrimary : colors.surface,
-                  color: active ? colors.textOnBrand : colors.textPrimary,
-                  borderColor: active ? colors.brandPrimary : colors.border,
-                }}
-              >
-                {getDictionary(lang).languageLabel}
-              </button>
-            );
-          })}
-        </div>
-      </header>
-
-      <section
-        className="rounded-2xl border p-6"
-        style={{ backgroundColor: colors.surface, borderColor: colors.border }}
-      >
-        <h2 className="text-lg font-semibold">{dict.foundationStatusTitle}</h2>
-        <p className="mt-1 text-sm" style={{ color: colors.textSecondary }}>
-          {dict.foundationStatusBody}
+        <p className="text-xl font-bold" style={{ color: colors.brandPrimary }}>
+          {dict.appName}
+        </p>
+        <p className="mt-1 truncate text-sm font-semibold">{business.name}</p>
+        <p className="text-xs" style={{ color: colors.textSecondary }}>
+          {dict.roles[membership.role]} · {business.city}
         </p>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <div
-            className="rounded-xl border p-4"
-            style={{ backgroundColor: colors.surfaceSubtle, borderColor: colors.border }}
+        {context.memberships.length > 1 && (
+          <label className="mt-4 flex flex-col gap-1 text-xs font-medium">
+            Switch Shop
+            <select
+              value={business.id}
+              onChange={(e) => void loadContext(e.target.value)}
+              className="min-h-10 rounded-lg border px-2 text-xs"
+              style={{ borderColor: colors.border }}
+            >
+              {context.memberships.map((m) => (
+                <option key={m.businessId} value={m.businessId}>
+                  {m.isDemo ? `[DEMO] ${m.businessName}` : m.businessName}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        <nav className="mt-5 flex flex-row gap-2 md:flex-col">
+          <button
+            type="button"
+            onClick={() => setSection('overview')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'overview' ? colors.brandSoft : 'transparent',
+              color: section === 'overview' ? colors.brandPrimary : colors.textPrimary,
+            }}
           >
-            <p className="text-xs font-medium" style={{ color: colors.textSecondary }}>
-              INR Paise Formatting
-            </p>
-            <p className="mt-1 text-xl font-bold">{formatInr(124550)}</p>
-          </div>
-          <div
-            className="rounded-xl border p-4"
-            style={{ backgroundColor: colors.successSoft, borderColor: colors.border }}
+            {dict.navHome}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('settings')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'settings' ? colors.brandSoft : 'transparent',
+              color: section === 'settings' ? colors.brandPrimary : colors.textPrimary,
+            }}
           >
-            <p className="text-xs font-medium" style={{ color: colors.success }}>
-              Security Rules
-            </p>
-            <p className="mt-1 text-sm font-semibold" style={{ color: colors.textPrimary }}>
-              Default Deny Active
-            </p>
-          </div>
-          <div
-            className="rounded-xl border p-4"
-            style={{ backgroundColor: colors.surfaceSubtle, borderColor: colors.border }}
+            {dict.shopProfileTitle}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowOnboarding(true)}
+            className="min-h-11 flex-1 rounded-xl border px-3.5 text-left text-sm font-medium md:flex-none"
+            style={{ borderColor: colors.border }}
           >
-            <p className="text-xs font-medium" style={{ color: colors.textSecondary }}>
-              Primary Navigation
-            </p>
-            <p className="mt-1 text-sm font-medium">
-              {dict.navHome} · {dict.navCopilot} · {dict.navInventory} · {dict.navKhata}
-            </p>
-          </div>
+            + {dict.createShopTab}
+          </button>
+        </nav>
+
+        <div className="mt-6 flex flex-wrap gap-1.5">
+          {SUPPORTED_LANGUAGES.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLanguage(l)}
+              className="rounded-lg border px-2 py-1 text-xs"
+              style={{
+                backgroundColor: l === language ? colors.brandPrimary : colors.surfaceSubtle,
+                color: l === language ? colors.textOnBrand : colors.textPrimary,
+                borderColor: colors.border,
+              }}
+            >
+              {getDictionary(l).languageLabel}
+            </button>
+          ))}
         </div>
-      </section>
-    </main>
+
+        <button
+          type="button"
+          onClick={() => void signOut(getWebFirebase().auth)}
+          className="mt-5 min-h-11 w-full rounded-xl border px-3 text-sm font-medium"
+          style={{ borderColor: colors.border, color: colors.danger }}
+        >
+          {dict.signOutButton}
+        </button>
+      </aside>
+
+      <main className="flex-1 p-5 sm:p-8">
+        {business.isDemo && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl border p-4"
+            style={{ backgroundColor: colors.warningSoft, borderColor: colors.warning }}
+          >
+            <p className="text-sm font-bold" style={{ color: colors.warning }}>
+              {dict.demoBannerTitle}
+            </p>
+            <p className="mt-0.5 text-sm">{dict.demoBannerBody}</p>
+          </div>
+        )}
+
+        {section === 'overview' ? (
+          <div className="flex flex-col gap-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                [dict.todaySalesLabel, summary?.todaySalesMinor ?? 0],
+                [dict.paymentsReceivedLabel, summary?.paymentsReceivedMinor ?? 0],
+                [dict.creditGivenLabel, summary?.creditGivenMinor ?? 0],
+                [dict.expensesLabel, summary?.expensesMinor ?? 0],
+                [dict.estimatedProfitLabel, summary?.estimatedGrossProfitMinor ?? 0],
+              ].map(([label, minor]) => (
+                <div
+                  key={String(label)}
+                  className="rounded-2xl border p-4"
+                  style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+                >
+                  <p className="text-xs font-medium" style={{ color: colors.textSecondary }}>
+                    {label}
+                  </p>
+                  <p className="mt-1 text-xl font-bold">{formatInr(Number(minor))}</p>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-xs" style={{ color: colors.textSecondary }}>
+              {dict.profitDisclaimer}
+            </p>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <section
+                className="rounded-2xl border p-5"
+                style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+              >
+                <h2 className="text-base font-bold">{dict.alertsTitle}</h2>
+                <p className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
+                  {dict.alertsEmpty}
+                </p>
+              </section>
+              <section
+                className="rounded-2xl border p-5"
+                style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+              >
+                <h2 className="text-base font-bold">{dict.recentActivityTitle}</h2>
+                <p className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
+                  {dict.recentActivityEmpty}
+                </p>
+              </section>
+            </div>
+          </div>
+        ) : (
+          <SettingsStaffView
+            key={business.id}
+            language={language}
+            business={business}
+            membership={membership}
+            staffMembers={context.staffMembers}
+            pendingInvites={context.pendingInvites}
+            onRefresh={() => loadContext(business.id)}
+            onChangeLanguage={setLanguage}
+          />
+        )}
+      </main>
+    </div>
   );
 }

@@ -17,6 +17,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dukaan-niti/domain": "workspace:*",
+    "@dukaan-niti/validation": "workspace:*",
     "firebase": "13.4.0"
   },
   "devDependencies": {

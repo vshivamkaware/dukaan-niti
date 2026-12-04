@@ -106,3 +106,5 @@ export function convertComparableQuantity(qty: QuantityWithUnit, targetUnit: Uni
   const canonical = qty.value * TO_CANONICAL_FACTOR[qty.unit];
   return Number((canonical / TO_CANONICAL_FACTOR[targetUnit]).toFixed(6));
 }
+
+export * from './identity.js';

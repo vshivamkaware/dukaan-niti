@@ -1,6 +1,10 @@
 import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
-import { onRequest } from 'firebase-functions/v2/https';
+import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
+import * as businessService from './businesses/businessService.js';
+import { requireAuthActor } from './lib/auth.js';
+import { toHttpsError } from './lib/errors.js';
 
 if (getApps().length === 0) {
   initializeApp();
@@ -10,6 +14,8 @@ setGlobalOptions({
   region: 'asia-south1',
   maxInstances: 10,
 });
+
+const db = getFirestore();
 
 export interface HealthPayload {
   status: 'ok';
@@ -27,6 +33,55 @@ export function buildHealthPayload(now: Date = new Date()): HealthPayload {
   };
 }
 
+function wrapAuthedCallable<TResult>(
+  handler: (actor: ReturnType<typeof requireAuthActor>, data: unknown) => Promise<TResult>,
+) {
+  return onCall({ cors: true }, async (request: CallableRequest<unknown>) => {
+    try {
+      const actor = requireAuthActor(request.auth);
+      return await handler(actor, request.data);
+    } catch (error) {
+      throw toHttpsError(error);
+    }
+  });
+}
+
 export const healthCheck = onRequest({ cors: false }, (_req, res) => {
   res.status(200).json(buildHealthPayload());
 });
+
+export const upsertUserProfile = wrapAuthedCallable((actor, data) =>
+  businessService.upsertUserProfile(db, actor, data),
+);
+
+export const createBusiness = wrapAuthedCallable((actor, data) =>
+  businessService.createBusiness(db, actor, data),
+);
+
+export const bootstrapDemoBusiness = wrapAuthedCallable((actor, data) =>
+  businessService.bootstrapDemoBusiness(db, actor, data),
+);
+
+export const updateShopProfile = wrapAuthedCallable((actor, data) =>
+  businessService.updateShopProfile(db, actor, data),
+);
+
+export const inviteStaff = wrapAuthedCallable((actor, data) =>
+  businessService.inviteStaff(db, actor, data),
+);
+
+export const acceptStaffInvite = wrapAuthedCallable((actor, data) =>
+  businessService.acceptStaffInvite(db, actor, data),
+);
+
+export const updateMemberRole = wrapAuthedCallable((actor, data) =>
+  businessService.updateMemberRole(db, actor, data),
+);
+
+export const revokeMember = wrapAuthedCallable((actor, data) =>
+  businessService.revokeMember(db, actor, data),
+);
+
+export const getBusinessContext = wrapAuthedCallable((actor, data) =>
+  businessService.getBusinessContext(db, actor, data),
+);

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   assertFails,
+  assertSucceeds,
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
@@ -37,22 +38,75 @@ afterAll(async () => {
   await testEnv.cleanup();
 });
 
-describe('Phase 0 default-deny security rules', () => {
-  it('denies unauthenticated and authenticated Firestore reads and writes', async () => {
-    const anonDb = testEnv.unauthenticatedContext().firestore();
-    await assertFails(getDoc(doc(anonDb, 'businesses/biz_1')));
-    await assertFails(setDoc(doc(anonDb, 'businesses/biz_1'), { name: 'Test Shop' }));
+describe('Phase 1 tenant isolation and RBAC Firestore/Storage rules', () => {
+  it('allows active members to read their own tenant and denies cross-tenant reads', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'users/owner_a'), { uid: 'owner_a', displayName: 'Owner A' });
+      await setDoc(doc(db, 'businesses/biz_a'), { id: 'biz_a', name: 'Shop A' });
+      await setDoc(doc(db, 'businesses/biz_a/members/owner_a'), {
+        uid: 'owner_a',
+        role: 'business_owner',
+        status: 'active',
+      });
+      await setDoc(doc(db, 'businesses/biz_a/members/cashier_a'), {
+        uid: 'cashier_a',
+        role: 'cashier',
+        status: 'active',
+      });
+      await setDoc(doc(db, 'businesses/biz_a/dashboardSummary/current'), {
+        todaySalesMinor: 50000,
+      });
+      await setDoc(doc(db, 'businesses/biz_a/staffInvites/inv_1'), {
+        inviteCode: 'SECRET12',
+        role: 'cashier',
+      });
+      await setDoc(doc(db, 'businesses/biz_a/auditLogs/aud_1'), {
+        action: 'business.created',
+      });
+      await setDoc(doc(db, 'businesses/biz_b'), { id: 'biz_b', name: 'Shop B' });
+      await setDoc(doc(db, 'inviteCodes/SECRET12'), { businessId: 'biz_a' });
+    });
 
-    const authDb = testEnv.authenticatedContext('user_1').firestore();
-    await assertFails(getDoc(doc(authDb, 'users/user_1')));
-    await assertFails(setDoc(doc(authDb, 'businesses/biz_1/ledgerEvents/ev_1'), { amount: 100 }));
+    const ownerADb = testEnv.authenticatedContext('owner_a').firestore();
+    await assertSucceeds(getDoc(doc(ownerADb, 'users/owner_a')));
+    await assertSucceeds(getDoc(doc(ownerADb, 'businesses/biz_a')));
+    await assertSucceeds(getDoc(doc(ownerADb, 'businesses/biz_a/staffInvites/inv_1')));
+    await assertSucceeds(getDoc(doc(ownerADb, 'businesses/biz_a/auditLogs/aud_1')));
+
+    // Owner A cannot read Business B or inviteCodes index
+    await assertFails(getDoc(doc(ownerADb, 'businesses/biz_b')));
+    await assertFails(getDoc(doc(ownerADb, 'inviteCodes/SECRET12')));
+
+    // Cashier A can read business & dashboard & own membership, but NOT staffInvites or auditLogs or owner doc
+    const cashierADb = testEnv.authenticatedContext('cashier_a').firestore();
+    await assertSucceeds(getDoc(doc(cashierADb, 'businesses/biz_a')));
+    await assertSucceeds(getDoc(doc(cashierADb, 'businesses/biz_a/dashboardSummary/current')));
+    await assertSucceeds(getDoc(doc(cashierADb, 'businesses/biz_a/members/cashier_a')));
+    await assertFails(getDoc(doc(cashierADb, 'businesses/biz_a/members/owner_a')));
+    await assertFails(getDoc(doc(cashierADb, 'businesses/biz_a/staffInvites/inv_1')));
+    await assertFails(getDoc(doc(cashierADb, 'businesses/biz_a/auditLogs/aud_1')));
   });
 
-  it('denies Storage uploads for unauthenticated and authenticated users', async () => {
-    const anonStorage = testEnv.unauthenticatedContext().storage();
-    await assertFails(uploadString(ref(anonStorage, 'businesses/biz_1/bills/b1.jpg'), 'fake'));
+  it('denies all direct client writes to privileged collections (preventing self-assigned owner/admin)', async () => {
+    const attackerDb = testEnv.authenticatedContext('attacker').firestore();
+    await assertFails(
+      setDoc(doc(attackerDb, 'businesses/biz_x/members/attacker'), {
+        uid: 'attacker',
+        role: 'business_owner',
+        status: 'active',
+      }),
+    );
+    await assertFails(setDoc(doc(attackerDb, 'businesses/biz_x'), { name: 'Hacked' }));
+    await assertFails(
+      setDoc(doc(attackerDb, 'users/attacker/memberships/biz_x'), {
+        role: 'business_owner',
+      }),
+    );
+  });
 
-    const authStorage = testEnv.authenticatedContext('user_1').storage();
-    await assertFails(uploadString(ref(authStorage, 'businesses/biz_1/bills/b1.jpg'), 'fake'));
+  it('denies Storage uploads in Phase 1 until tenant-scoped bill upload phase', async () => {
+    const authStorage = testEnv.authenticatedContext('owner_a').storage();
+    await assertFails(uploadString(ref(authStorage, 'businesses/biz_a/bills/b1.jpg'), 'fake'));
   });
 });

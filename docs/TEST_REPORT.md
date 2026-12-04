@@ -9,3 +9,11 @@
 - **Build (`pnpm build`):** Passed (`9/9` tasks: 5 shared packages, `functions`, `merchant-web`, `platform-admin`, and `merchant-mobile` Android Hermes bundle export `dist/_expo/static/js/android/*.hbc`).
 - **Firebase Emulator & Rules Tests (`pnpm emulators:test`):** Passed (`2/2` rules tests confirming default-deny Firestore and Storage under `demo-dukaan-niti`, with `auth`, `firestore`, `functions`, and `storage` emulators running).
 - **Known Environment Gaps:** Local `adb` / Android SDK and `eas` CLI are absent, so on-device Android APK boot was not executed locally (JS/Hermes bundle export and `expo-doctor` verified instead).
+
+## Phase 1 — Merchant Identity & Shop Setup (Verified 2026-12-05)
+- **Format (`pnpm format:check`):** Passed.
+- **Lint (`pnpm lint`):** Passed (`10/10` workspace tasks).
+- **Typecheck (`pnpm typecheck`):** Passed (`10/10` workspace tasks).
+- **Unit Tests (`pnpm test`):** Passed (`26/26` unit tests: `domain` 8, `validation` 6, `functions` 3, `ui-tokens` 2, `localization` 2, `api-client` 2, `merchant-mobile` 1, `merchant-web` 1, `platform-admin` 1).
+- **Build (`pnpm build`):** Passed (`9/9` tasks, including `merchant-web`, `platform-admin`, `functions`, and `merchant-mobile` Android Hermes bundle export).
+- **Firebase Emulator E2E & Security Rules (`pnpm emulators:test`):** Passed (`5/5` tests: `2/2` end-to-end Cloud Functions tests verifying auth, idempotent `createBusiness`, `inviteStaff`/`acceptStaffInvite`, RBAC denial for cashier, cross-tenant denial, and demo bootstrap; `3/3` Firestore/Storage security rules tests verifying tenant isolation and direct-write denial).

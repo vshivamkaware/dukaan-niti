@@ -15,6 +15,7 @@
     "@dukaan-niti/domain": "workspace:*",
     "@dukaan-niti/localization": "workspace:*",
     "@dukaan-niti/ui-tokens": "workspace:*",
+    "firebase": "13.4.0",
     "next": "16.5.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

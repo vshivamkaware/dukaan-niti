@@ -2,7 +2,63 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Phase 0 default-deny baseline; tenant-scoped rules are introduced in Phase 1.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(businessId, uid) {
+      return /databases/$(database)/documents/businesses/$(businessId)/members/$(uid);
+    }
+
+    function isActiveMember(businessId) {
+      return isSignedIn()
+        && exists(memberPath(businessId, request.auth.uid))
+        && get(memberPath(businessId, request.auth.uid)).data.status == 'active';
+    }
+
+    function hasAnyRole(businessId, roles) {
+      return isActiveMember(businessId)
+        && get(memberPath(businessId, request.auth.uid)).data.role in roles;
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+
+      match /memberships/{businessId} {
+        allow read: if isSignedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+
+    match /businesses/{businessId} {
+      allow read: if isActiveMember(businessId);
+      allow write: if false;
+
+      match /members/{memberUid} {
+        allow read: if isActiveMember(businessId)
+          && (request.auth.uid == memberUid
+            || hasAnyRole(businessId, ['business_owner', 'business_admin', 'manager']));
+        allow write: if false;
+      }
+
+      match /staffInvites/{inviteId} {
+        allow read: if hasAnyRole(businessId, ['business_owner', 'business_admin']);
+        allow write: if false;
+      }
+
+      match /dashboardSummary/{docId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
+
+      match /auditLogs/{auditId} {
+        allow read: if hasAnyRole(businessId, ['business_owner', 'business_admin']);
+        allow write: if false;
+      }
+    }
+
+    // Default deny for inviteCodes, idempotency, and all unspecified collections
     match /{document=**} {
       allow read, write: if false;
     }

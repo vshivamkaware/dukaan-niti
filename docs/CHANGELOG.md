@@ -6,3 +6,12 @@
 - Shared packages: `@dukaan-niti/config`, `@dukaan-niti/ui-tokens`, `@dukaan-niti/domain`, `@dukaan-niti/validation`, `@dukaan-niti/localization` (`en`, `mr`, `hi`, `hinglish`), and `@dukaan-niti/api-client`.
 - App shells: `apps/merchant-mobile` (Expo SDK 58 + Expo Router + `expo-dev-client`), `apps/merchant-web` (Next.js 16 + Tailwind v4), and `apps/platform-admin` (distinct Next.js 16 admin shell).
 - Firebase local Emulator Suite (`firebase.json`, `.firebaserc` -> `demo-dukaan-niti`), default-deny Firestore/Storage rules + emulator tests, and `functions` (`nodejs22`) `healthCheck` endpoint.
+
+## [0.2.0-phase1] - 2026-12-05
+### Added
+- Phase 1 identity, RBAC, and shop-setup types and Zod schemas in `@dukaan-niti/domain` and `@dukaan-niti/validation`.
+- Full Marathi (`mr`), Hindi (`hi`), Hinglish (`hinglish`), and English (`en`) Phase 1 translations in `@dukaan-niti/localization`.
+- Cloud Functions (`upsertUserProfile`, `createBusiness`, `bootstrapDemoBusiness`, `updateShopProfile`, `inviteStaff`, `acceptStaffInvite`, `updateMemberRole`, `revokeMember`, `getBusinessContext`) with server-side membership checks, transactions, idempotency, and audit logging.
+- Tenant-isolated Firestore security rules + Emulator E2E & rules test suite (`firebase/tests/phase1-e2e.test.ts`, `firebase/tests/rules.test.ts`).
+- Typed Firebase client & Emulator connector in `@dukaan-niti/api-client`.
+- Language-first Auth, Create/Join/Demo Onboarding, Dashboard KPI shell, Shop Profile, and Staff Management UIs in `apps/merchant-web` and `apps/merchant-mobile` (5-tab Expo Router layout).

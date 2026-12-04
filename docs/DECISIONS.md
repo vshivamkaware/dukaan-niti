@@ -25,3 +25,12 @@
 ## DEC-006 — INR Money Representation & Explicit Units (2026-12-05)
 - **Context:** Financial accuracy across POS, khata, supplier bills, and Margin Guard.
 - **Decision:** Store and compute all INR values in integer paise (`1 INR = 100 paise`, `safe integer` bounds) and require explicit `UnitCode` (`kg`, `g`, `l`, `ml`, `pcs`, `pack`, `box`, `dozen`) on all quantities.
+
+## DEC-007 — Server-Maintained User Membership Index (`users/{uid}/memberships/{businessId}`) (2026-12-05)
+- **Context:** Querying `businesses/*/members/{uid}` via Firestore `collectionGroup` across tenants requires extra composite indexes and complicates least-privilege rules.
+- **Decision:** Maintain a read-only-for-owner `users/{uid}/memberships/{businessId}` projection written exclusively inside Cloud Functions transactions alongside `businesses/{businessId}/members/{uid}`.
+- **Rationale:** Enables single-collection tenant listing for authenticated users while keeping authoritative RBAC checks on `businesses/{businessId}/members/{uid}`.
+
+## DEC-008 — Phase 1 Auth Flow: Email/Password + Emulator-First Support (2026-12-05)
+- **Context:** Phone OTP requires real SMS/Play Integrity/reCAPTCHA verification outside local emulators, whereas Email/Password works identically in Firebase Auth Emulator, Next.js web, and Expo React Native without paid SMS costs or native binaries.
+- **Decision:** Implement Firebase Auth Email/Password sign-up/sign-in in Phase 1 (with optional E.164 phone stored on user profile) and structure auth UI for seamless Phone OTP addition when production Firebase credentials/Play Integrity are configured.

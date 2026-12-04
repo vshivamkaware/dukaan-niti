@@ -5,6 +5,42 @@ import {
   type FirebaseApp,
   type FirebaseOptions,
 } from 'firebase/app';
+import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  connectFunctionsEmulator,
+  getFunctions,
+  httpsCallable,
+  type Functions,
+} from 'firebase/functions';
+import type {
+  Business,
+  BusinessMember,
+  DashboardSummary,
+  StaffInvite,
+  UserMembershipSummary,
+  UserProfile,
+} from '@dukaan-niti/domain';
+import {
+  AcceptStaffInviteInputSchema,
+  BootstrapDemoBusinessInputSchema,
+  CreateBusinessInputSchema,
+  GetBusinessContextInputSchema,
+  InviteStaffInputSchema,
+  RevokeMemberInputSchema,
+  UpdateMemberRoleInputSchema,
+  UpdateShopProfileInputSchema,
+  UpsertUserProfileInputSchema,
+  type AcceptStaffInviteInput,
+  type BootstrapDemoBusinessInput,
+  type CreateBusinessInput,
+  type GetBusinessContextInput,
+  type InviteStaffInput,
+  type RevokeMemberInput,
+  type UpdateMemberRoleInput,
+  type UpdateShopProfileInput,
+  type UpsertUserProfileInput,
+} from '@dukaan-niti/validation';
 
 export interface FirebaseClientEnv {
   apiKey?: string;
@@ -14,6 +50,7 @@ export interface FirebaseClientEnv {
   messagingSenderId?: string;
   appId?: string;
   useEmulator: boolean;
+  emulatorHost?: string;
 }
 
 export interface HealthCheckResponse {
@@ -21,6 +58,16 @@ export interface HealthCheckResponse {
   service: 'dukaan-niti-functions';
   emulator: boolean;
   timestampIso: string;
+}
+
+export interface BusinessContextPayload {
+  userProfile: UserProfile | null;
+  memberships: UserMembershipSummary[];
+  activeBusiness: Business | null;
+  activeMembership: BusinessMember | null;
+  dashboardSummary: DashboardSummary | null;
+  staffMembers: BusinessMember[];
+  pendingInvites: StaffInvite[];
 }
 
 export function resolveFirebaseOptions(env: FirebaseClientEnv): FirebaseOptions {
@@ -52,9 +99,121 @@ export function resolveFirebaseOptions(env: FirebaseClientEnv): FirebaseOptions 
   };
 }
 
-export function getOrInitFirebaseWebApp(env: FirebaseClientEnv): FirebaseApp {
-  if (getApps().length > 0) {
-    return getApp();
+let emulatorsConnected = false;
+
+export interface FirebaseClientServices {
+  app: FirebaseApp;
+  auth: Auth;
+  db: Firestore;
+  functions: Functions;
+}
+
+export function getFirebaseClient(env: FirebaseClientEnv): FirebaseClientServices {
+  const app = getApps().length > 0 ? getApp() : initializeApp(resolveFirebaseOptions(env));
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const functions = getFunctions(app, 'asia-south1');
+
+  if (env.useEmulator && !emulatorsConnected) {
+    const host = env.emulatorHost?.trim() || '127.0.0.1';
+    connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+    connectFirestoreEmulator(db, host, 8080);
+    connectFunctionsEmulator(functions, host, 5001);
+    emulatorsConnected = true;
   }
-  return initializeApp(resolveFirebaseOptions(env));
+
+  return { app, auth, db, functions };
+}
+
+export function createIdempotencyKey(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${Date.now()}_${rand}`;
+}
+
+export function createMerchantApiClient(functions: Functions) {
+  return {
+    async upsertUserProfile(input: UpsertUserProfileInput): Promise<UserProfile> {
+      const payload = UpsertUserProfileInputSchema.parse(input);
+      const fn = httpsCallable<UpsertUserProfileInput, UserProfile>(functions, 'upsertUserProfile');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async createBusiness(
+      input: CreateBusinessInput,
+    ): Promise<{ business: Business; membership: BusinessMember }> {
+      const payload = CreateBusinessInputSchema.parse(input);
+      const fn = httpsCallable<
+        CreateBusinessInput,
+        { business: Business; membership: BusinessMember }
+      >(functions, 'createBusiness');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async bootstrapDemoBusiness(
+      input: BootstrapDemoBusinessInput,
+    ): Promise<{ business: Business; membership: BusinessMember }> {
+      const payload = BootstrapDemoBusinessInputSchema.parse(input);
+      const fn = httpsCallable<
+        BootstrapDemoBusinessInput,
+        { business: Business; membership: BusinessMember }
+      >(functions, 'bootstrapDemoBusiness');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async updateShopProfile(input: UpdateShopProfileInput): Promise<Business> {
+      const payload = UpdateShopProfileInputSchema.parse(input);
+      const fn = httpsCallable<UpdateShopProfileInput, Business>(functions, 'updateShopProfile');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async inviteStaff(input: InviteStaffInput): Promise<StaffInvite> {
+      const payload = InviteStaffInputSchema.parse(input);
+      const fn = httpsCallable<InviteStaffInput, StaffInvite>(functions, 'inviteStaff');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async acceptStaffInvite(
+      input: AcceptStaffInviteInput,
+    ): Promise<{ businessId: string; membership: BusinessMember }> {
+      const payload = AcceptStaffInviteInputSchema.parse(input);
+      const fn = httpsCallable<
+        AcceptStaffInviteInput,
+        { businessId: string; membership: BusinessMember }
+      >(functions, 'acceptStaffInvite');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async updateMemberRole(input: UpdateMemberRoleInput): Promise<BusinessMember> {
+      const payload = UpdateMemberRoleInputSchema.parse(input);
+      const fn = httpsCallable<UpdateMemberRoleInput, BusinessMember>(
+        functions,
+        'updateMemberRole',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async revokeMember(input: RevokeMemberInput): Promise<BusinessMember> {
+      const payload = RevokeMemberInputSchema.parse(input);
+      const fn = httpsCallable<RevokeMemberInput, BusinessMember>(functions, 'revokeMember');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async getBusinessContext(input: GetBusinessContextInput = {}): Promise<BusinessContextPayload> {
+      const payload = GetBusinessContextInputSchema.parse(input);
+      const fn = httpsCallable<GetBusinessContextInput, BusinessContextPayload>(
+        functions,
+        'getBusinessContext',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+  };
 }
