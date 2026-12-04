@@ -50,3 +50,9 @@
 - Expenses, Purchase Orders (`draft -> approved -> received -> cancelled`), Supplier Payables settlement, and separate P&L vs Cash Flow domain calculators + formula-safe CSV generator in `@dukaan-niti/domain` and `@dukaan-niti/validation`.
 - Cloud Functions `createExpense`, `voidExpense`, `listExpenses`, `createPurchaseOrder`, `updatePurchaseOrderStatus`, `listPurchaseOrders`, `recordSupplierPayment`, and `getFinancialReport`.
 - Web `FinanceReportsView` (P&L, Cash Flow, Expenses, Supplier Settlement, PO lifecycle, CSV download) and Mobile `app/reports.tsx`.
+
+## [0.8.0-phase7] - 2026-12-05
+### Added
+- Consent-aware, frequency-capped Marketing Studio domain helpers and validation schemas (`@dukaan-niti/domain`, `@dukaan-niti/validation`).
+- Draft-only Cloud Functions (`createCampaignDraft`, `markCampaignRecipientShared`, `listCampaignDrafts`) with opt-out filtering, 48h default cooldown, RBAC, and audit logging.
+- Web `MarketingStudioView` and Mobile `app/marketing.tsx` with manual WhatsApp prefilled draft links.

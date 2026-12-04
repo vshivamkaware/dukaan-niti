@@ -126,6 +126,11 @@ service cloud.firestore {
         allow read: if isActiveMember(businessId);
         allow write: if false;
       }
+
+      match /marketingCampaigns/{campaignId} {
+        allow read: if hasAnyRole(businessId, ['business_owner', 'business_admin', 'manager']);
+        allow write: if false;
+      }
     }
 
     // Default deny for inviteCodes, idempotency, and all unspecified collections

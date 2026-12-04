@@ -11,6 +11,7 @@ import * as inventoryService from './inventory/inventoryService.js';
 import * as ledgerService from './ledger/ledgerService.js';
 import { requireAuthActor } from './lib/auth.js';
 import { toHttpsError } from './lib/errors.js';
+import * as marketingService from './marketing/marketingService.js';
 import * as reportsService from './reports/reportsService.js';
 import * as salesService from './sales/salesService.js';
 import * as suppliersService from './suppliers/suppliersService.js';
@@ -217,4 +218,16 @@ export const recordSupplierPayment = wrapAuthedCallable((actor, data) =>
 
 export const getFinancialReport = wrapAuthedCallable((actor, data) =>
   reportsService.getFinancialReport(db, actor, data),
+);
+
+export const createCampaignDraft = wrapAuthedCallable((actor, data) =>
+  marketingService.createCampaignDraft(db, actor, data),
+);
+
+export const markCampaignRecipientShared = wrapAuthedCallable((actor, data) =>
+  marketingService.markCampaignRecipientShared(db, actor, data),
+);
+
+export const listCampaignDrafts = wrapAuthedCallable((actor, data) =>
+  marketingService.listCampaignDrafts(db, actor, data),
 );

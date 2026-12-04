@@ -12,6 +12,7 @@ import { CustomersView } from '../components/CustomersView';
 import { FinanceReportsView } from '../components/FinanceReportsView';
 import { InventoryView } from '../components/InventoryView';
 import { KhataView } from '../components/KhataView';
+import { MarketingStudioView } from '../components/MarketingStudioView';
 import { OnboardingView } from '../components/OnboardingView';
 import { PosView } from '../components/PosView';
 import { SettingsStaffView } from '../components/SettingsStaffView';
@@ -33,6 +34,7 @@ export default function MerchantHomePage() {
     | 'khata'
     | 'suppliers'
     | 'reports'
+    | 'marketing'
     | 'customers'
     | 'settings'
   >('overview');
@@ -253,6 +255,17 @@ export default function MerchantHomePage() {
           </button>
           <button
             type="button"
+            onClick={() => setSection('marketing')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'marketing' ? colors.brandSoft : 'transparent',
+              color: section === 'marketing' ? colors.brandPrimary : colors.textPrimary,
+            }}
+          >
+            Marketing Studio
+          </button>
+          <button
+            type="button"
             onClick={() => setSection('customers')}
             className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
             style={{
@@ -412,6 +425,13 @@ export default function MerchantHomePage() {
             businessId={business.id}
             membership={membership}
             onUpdated={() => loadContext(business.id)}
+          />
+        ) : section === 'marketing' ? (
+          <MarketingStudioView
+            key={`mkt_${business.id}`}
+            language={language}
+            businessId={business.id}
+            membership={membership}
           />
         ) : section === 'inventory' ? (
           <InventoryView

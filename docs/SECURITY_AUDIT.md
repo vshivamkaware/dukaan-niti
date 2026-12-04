@@ -29,3 +29,6 @@
 ## Phase 6 — Suppliers, Expenses & Financial Reports (Verified 2026-12-05)
 - **Report access & CSV safety:** `getFinancialReport` strictly requires `business_owner|business_admin|manager` (rejecting `cashier` with 403), computes P&L and cash flow server-side in integer paise, and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`) in generated CSVs.
 - **Payable & PO integrity:** Purchase order receiving is state-guarded so `stockQty` and `payableMinor` can increment once; `recordSupplierPayment` enforces `amountMinor <= payableMinor` inside Firestore transactions; `expenses`, `purchaseOrders`, `supplierPayments` deny direct client writes.
+
+## Phase 7 — Merchant Growth (Marketing Studio) (Verified 2026-12-05)
+- **Consent & anti-spam controls:** `createCampaignDraft` and `markCampaignRecipientShared` reject `cashier`/`inventory_staff` (`403`), enforce `communicationConsent === true`, enforce per-customer frequency-cap cooldowns inside Firestore transactions, and strictly generate manual share drafts without automated outbound messaging. `marketingCampaigns` rules restrict client reads to `owner|admin|manager` and deny all direct writes.

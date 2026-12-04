@@ -1,27 +1,24 @@
-# Implementation Plan — Phase 6: Suppliers, Expenses & Financial Reports
+# Implementation Plan — Phase 7: Merchant Growth (Marketing Studio)
 
 ## Goal
-Implement Purchase Orders (`draft -> approved -> received -> cancelled`), Supplier Payable Settlement, Shop Expenses (append/void with dashboard summary tracking), and Date-Range P&L & Cash Flow Financial Reports with formula-injection-safe CSV exports across shared domain/validation, Cloud Functions, Firestore rules/indexes, Merchant Web, and Merchant Mobile.
+Implement a strictly draft-only, consent-aware Marketing Studio across `@dukaan-niti/domain`, `@dukaan-niti/validation`, Cloud Functions (`marketingService`), Firestore rules, Merchant Web (`MarketingStudioView`), and Merchant Mobile (`app/marketing.tsx`), featuring customer segmentation, Marathi/Hindi/Hinglish/English message copy generation, explicit opt-out filtering, frequency-cap cooldown enforcement, `wa.me` prefilled draft handoff URLs, and full audit logging.
 
 ## Included scope
 1. **Domain & Validation (`@dukaan-niti/domain`, `@dukaan-niti/validation`):**
-   - `Expense`, `ExpenseCategory`, `PurchaseOrder`, `SupplierPayment`, `FinancialReportSummary`.
-   - Deterministic `computeFinancialReportSummary(...)` explicitly separating Revenue, Estimated COGS, Gross Profit, Expenses, Estimated Operating Profit, Cash Inflow/Outflow, Net Cash Flow, and Stock Valuation.
-   - `buildFinancialReportCsv(...)` with spreadsheet-formula neutralization (`=`, `+`, `-`, `@`).
-   - Strict Zod schemas for Expenses, Purchase Orders, Supplier Payments, and Report queries.
-2. **Cloud Functions (`functions/src/expenses/`, `functions/src/suppliers/`, `functions/src/reports/`):**
-   - `createExpense`, `voidExpense`, `listExpenses` (`owner|admin|manager`).
-   - `createPurchaseOrder`, `updatePurchaseOrderStatus`, `listPurchaseOrders`, `recordSupplierPayment` (`owner|admin|manager|inventory_staff` for POs; `owner|admin|manager` for supplier payments).
-   - `getFinancialReport` (`owner|admin|manager` RBAC-guarded; computes date-range P&L, cash flow, inventory valuation, and CSV payload server-side).
-3. **Firestore Rules & Indexes:**
-   - Read-only active-member rules on `expenses`, `purchaseOrders`, `supplierPayments` (zero direct client writes).
-   - Composite indexes for date-ordered queries.
-4. **Web & Mobile UI:**
-   - Web (`FinanceReportsView` + supplier payable/PO workflow) and Mobile (`app/reports.tsx` + link in `more.tsx`).
+   - `CampaignGoal`, `MarketingCampaign`, `CampaignRecipientDraft`.
+   - `filterEligibleCampaignRecipients(...)`: strictly excludes customers without `communicationConsent === true` and customers within the frequency-cap cooldown window.
+   - `buildLocalizedCampaignMessage(...)` in Marathi, Hindi, Hinglish, and English + `buildWhatsAppShareUrl(phoneE164, text)`.
+   - Zod schemas for `createCampaignDraft`, `markRecipientShared`, `listCampaignDrafts`.
+2. **Cloud Functions (`functions/src/marketing/marketingService.ts`):**
+   - `createCampaignDraft`, `markRecipientShared`, `listCampaignDrafts` guarded to `business_owner|business_admin|manager`.
+   - Re-validates customer opt-in consent & frequency cap at handoff time and writes immutable `auditLogs` (never sends external WhatsApp/SMS automatically).
+3. **Firestore Rules & UI:**
+   - `marketingCampaigns/{campaignId}` read-only for `owner|admin|manager`; direct client writes denied.
+   - Web `MarketingStudioView` & Mobile `app/marketing.tsx` with copy-to-clipboard / manual WhatsApp draft open buttons.
 
 ## Acceptance criteria (Verified 2026-12-05)
-- [x] `createExpense` and `voidExpense` update `dashboardSummary.expensesMinor` atomically with idempotency and audit logs.
-- [x] `updatePurchaseOrderStatus` enforces valid state transitions and receives stock + payable atomically only once on `received`.
-- [x] `recordSupplierPayment` blocks overpayment above `payableMinor` and settles payables idempotently.
-- [x] `getFinancialReport` enforces `owner|admin|manager` RBAC, separates estimated operating profit from cash flow, and returns safe CSV output.
-- [x] Direct client writes to `expenses`, `purchaseOrders`, `supplierPayments` are denied by Firestore rules.
+- [x] Unconsented (`communicationConsent === false`) customers are excluded from every campaign segment and rejected if explicitly targeted.
+- [x] Frequency cap blocks repeated campaign handoff to the same customer inside the cooldown window.
+- [x] Campaigns are strictly draft-only (never auto-sent) with localized Marathi/Hindi/Hinglish/English drafts and `wa.me` links.
+- [x] `cashier` role is rejected with 403 on `createCampaignDraft` and blocked from reading `marketingCampaigns`.
+- [x] Direct client writes to `marketingCampaigns` are denied by Firestore rules.

@@ -233,6 +233,10 @@ export default function MoreSettingsScreen() {
           <Text style={styles.secondaryButtonText}>Expenses & Financial Reports</Text>
         </Pressable>
 
+        <Pressable onPress={() => router.push('/marketing')} style={styles.secondaryButton}>
+          <Text style={styles.secondaryButtonText}>Marketing Studio</Text>
+        </Pressable>
+
         <Pressable onPress={() => router.push('/customers')} style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>{dict.customersTitle}</Text>
         </Pressable>

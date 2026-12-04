@@ -154,6 +154,9 @@ describe('Phase 1 tenant isolation and RBAC Firestore/Storage rules', () => {
     await assertFails(
       setDoc(doc(cashierADb, 'businesses/biz_a/supplierPayments/sp_1'), { amountMinor: 1 }),
     );
+    await assertFails(
+      setDoc(doc(cashierADb, 'businesses/biz_a/marketingCampaigns/cmp_1'), { status: 'sent' }),
+    );
   });
 
   it('enforces tenant-scoped Storage bill image upload rules and denies cross-tenant/non-image uploads', async () => {

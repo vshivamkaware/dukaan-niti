@@ -25,6 +25,7 @@ import type {
   InventoryMovement,
   Invoice,
   LedgerEvent,
+  MarketingCampaign,
   Product,
   PurchaseOrder,
   Sale,
@@ -43,6 +44,7 @@ import {
   ConfirmCopilotActionInputSchema,
   ConfirmSupplierBillInputSchema,
   CreateBusinessInputSchema,
+  CreateCampaignDraftInputSchema,
   CreateExpenseInputSchema,
   CreatePurchaseOrderInputSchema,
   CreateSaleInputSchema,
@@ -51,6 +53,7 @@ import {
   ImportProductsCsvInputSchema,
   InviteStaffInputSchema,
   ListAiConversationsInputSchema,
+  ListCampaignDraftsInputSchema,
   ListCustomersInputSchema,
   ListExpensesInputSchema,
   ListLedgerEventsInputSchema,
@@ -60,6 +63,7 @@ import {
   ListSalesInputSchema,
   ListSupplierBillsInputSchema,
   ListSuppliersInputSchema,
+  MarkCampaignRecipientSharedInputSchema,
   ProposeCopilotInputSchema,
   ReconcileCustomerBalanceInputSchema,
   RecordCustomerPaymentInputSchema,
@@ -83,6 +87,7 @@ import {
   type ConfirmCopilotActionInput,
   type ConfirmSupplierBillInput,
   type CreateBusinessInput,
+  type CreateCampaignDraftInput,
   type CreateExpenseInput,
   type CreatePurchaseOrderInput,
   type CreateSaleInput,
@@ -91,6 +96,7 @@ import {
   type ImportProductsCsvInput,
   type InviteStaffInput,
   type ListAiConversationsInput,
+  type ListCampaignDraftsInput,
   type ListCustomersInput,
   type ListExpensesInput,
   type ListLedgerEventsInput,
@@ -100,6 +106,7 @@ import {
   type ListSalesInput,
   type ListSupplierBillsInput,
   type ListSuppliersInput,
+  type MarkCampaignRecipientSharedInput,
   type ProposeCopilotInput,
   type ReconcileCustomerBalanceInput,
   type RecordCustomerPaymentInput,
@@ -594,6 +601,38 @@ export function createMerchantApiClient(functions: Functions) {
         GetFinancialReportInput,
         { summary: FinancialReportSummary; csvContent: string; expenses: Expense[] }
       >(functions, 'getFinancialReport');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async createCampaignDraft(input: CreateCampaignDraftInput): Promise<MarketingCampaign> {
+      const payload = CreateCampaignDraftInputSchema.parse(input);
+      const fn = httpsCallable<CreateCampaignDraftInput, MarketingCampaign>(
+        functions,
+        'createCampaignDraft',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async markCampaignRecipientShared(
+      input: MarkCampaignRecipientSharedInput,
+    ): Promise<MarketingCampaign> {
+      const payload = MarkCampaignRecipientSharedInputSchema.parse(input);
+      const fn = httpsCallable<MarkCampaignRecipientSharedInput, MarketingCampaign>(
+        functions,
+        'markCampaignRecipientShared',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listCampaignDrafts(input: ListCampaignDraftsInput): Promise<MarketingCampaign[]> {
+      const payload = ListCampaignDraftsInputSchema.parse(input);
+      const fn = httpsCallable<ListCampaignDraftsInput, MarketingCampaign[]>(
+        functions,
+        'listCampaignDrafts',
+      );
       const res = await fn(payload);
       return res.data;
     },
