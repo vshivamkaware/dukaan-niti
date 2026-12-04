@@ -1,0 +1,38 @@
+{
+  "name": "@dukaan-niti/merchant-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "build": "expo export --platform android --output-dir dist",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dukaan-niti/api-client": "workspace:*",
+    "@dukaan-niti/domain": "workspace:*",
+    "@dukaan-niti/localization": "workspace:*",
+    "@dukaan-niti/ui-tokens": "workspace:*",
+    "expo": "58.1.1",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.0.34",
+    "expo-status-bar": "~58.0.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": ">=5.4.0",
+    "react-native-screens": "~4.30.1"
+  },
+  "devDependencies": {
+    "@dukaan-niti/config": "workspace:*",
+    "@types/react": "19.3.3",
+    "eslint": "9.39.5",
+    "eslint-config-expo": "58.0.4",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

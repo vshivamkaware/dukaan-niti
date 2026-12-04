@@ -1,0 +1,30 @@
+{
+  "name": "@dukaan-niti/functions",
+  "version": "0.1.0",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dukaan-niti/domain": "workspace:*",
+    "@dukaan-niti/validation": "workspace:*",
+    "firebase-admin": "14.5.1",
+    "firebase-functions": "7.4.0"
+  },
+  "devDependencies": {
+    "@dukaan-niti/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "eslint": "9.39.5",
+    "firebase-functions-test": "3.5.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,27 @@
+# File Index
+
+- `.agents/rules/architecture.md`
+- `.agents/rules/security.md`
+- `.agents/rules/testing.md`
+- `.agents/rules/ui-ux.md`
+- `.agents/skills/implement-feature/SKILL.md`
+- `AGENTS.md`
+- `README.md`
+- `docs/AI_SYSTEM_PROMPT.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DATA_MODEL.md`
+- `docs/IMPLEMENTATION_PLAN_TEMPLATE.md`
+- `docs/IMPLEMENTATION_ROADMAP.md`
+- `docs/PRODUCT_SPEC.md`
+- `docs/SECURITY.md`
+- `docs/SOURCE_DECISIONS.md`
+- `docs/TESTING_AND_ACCEPTANCE.md`
+- `docs/UI_UX_SPEC.md`
+- `prompts/00_START_HERE.md`
+- `prompts/REVIEW_AND_AUDIT.md`
+- `prompts/phase-0-foundation.md`
+- `prompts/phase-1-merchant-foundation.md`
+- `prompts/phase-2-merchant-operations.md`
+- `prompts/phase-3-ai-margin-guard.md`
+- `prompts/phase-4-marketplace-discovery.md`
+- `prompts/phase-5-retail-network.md`

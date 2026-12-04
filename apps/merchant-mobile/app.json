@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Dukaan-Niti Business",
+    "slug": "dukaan-niti-merchant",
+    "version": "0.1.0",
+    "scheme": "dukaan-niti",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["android"],
+    "android": {
+      "package": "in.dukaanniti.merchant",
+      "adaptiveIcon": {
+        "backgroundColor": "#4C2BD9"
+      }
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

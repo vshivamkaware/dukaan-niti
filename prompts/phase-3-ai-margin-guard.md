@@ -1,0 +1,3 @@
+# Phase 3 — Supplier Scanner, Margin Guard and Copilot
+
+Implement secure image upload, server-side validation, Gemini/provider adapter, strict extraction schema, confidence/uncertain fields, editable review, comparable historical cost comparison, deterministic margin math and purchase confirmation. Then implement multilingual AI command parsing, allowlisted tools, read-only Q&A, proposal/confirm/cancel, short-lived payload-bound confirmation, server revalidation, audit log, quotas and fallback. AI never writes directly or calculates authoritative financial values. Test prompt injection and replay/tampering.

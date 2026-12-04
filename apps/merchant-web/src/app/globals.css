@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+:root {
+  --dn-brand-primary: #4c2bd9;
+  --dn-brand-accent: #6338e8;
+  --dn-brand-soft: #eee9ff;
+  --dn-surface: #ffffff;
+  --dn-surface-subtle: #f7f6fc;
+  --dn-text-primary: #17152b;
+  --dn-text-secondary: #68657a;
+  --dn-border: #e7e4f0;
+}
+
+body {
+  background-color: var(--dn-surface-subtle);
+  color: var(--dn-text-primary);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Noto Sans Devanagari',
+    sans-serif;
+}

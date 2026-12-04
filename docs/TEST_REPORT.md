@@ -1,0 +1,11 @@
+# Test Report
+
+## Phase 0 — Foundation (Verified 2026-12-05)
+- **Format (`pnpm format:check`):** Passed (all workspace code/config files match Prettier formatting).
+- **Expo Doctor (`npx expo-doctor`):** Passed `20/20` checks with SDK 58 dependency alignment (`react@19.3.0`, `react-native@0.88.1`, `react-native-screens@~4.30.1`).
+- **Lint (`pnpm lint`):** Passed (`10/10` workspace tasks).
+- **Typecheck (`pnpm typecheck`):** Passed (`10/10` workspace tasks, strict TS `6.0.3`).
+- **Unit Tests (`pnpm test`):** Passed (`18/18` tests across 9 packages/apps: `ui-tokens` 2, `domain` 5, `validation` 3, `localization` 2, `api-client` 2, `functions` 1, `merchant-mobile` 1, `merchant-web` 1, `platform-admin` 1).
+- **Build (`pnpm build`):** Passed (`9/9` tasks: 5 shared packages, `functions`, `merchant-web`, `platform-admin`, and `merchant-mobile` Android Hermes bundle export `dist/_expo/static/js/android/*.hbc`).
+- **Firebase Emulator & Rules Tests (`pnpm emulators:test`):** Passed (`2/2` rules tests confirming default-deny Firestore and Storage under `demo-dukaan-niti`, with `auth`, `firestore`, `functions`, and `storage` emulators running).
+- **Known Environment Gaps:** Local `adb` / Android SDK and `eas` CLI are absent, so on-device Android APK boot was not executed locally (JS/Hermes bundle export and `expo-doctor` verified instead).

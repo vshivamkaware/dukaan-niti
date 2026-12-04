@@ -1,0 +1,13 @@
+node_modules
+.next
+.expo
+.turbo
+dist
+lib
+coverage
+pnpm-lock.yaml
+**/next-env.d.ts
+**/*.md
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

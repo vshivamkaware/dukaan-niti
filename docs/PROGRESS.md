@@ -1,0 +1,19 @@
+# Dukaan-Niti Development Progress
+
+Status key: `Not Started` | `In Progress` | `Implemented` | `Testing` | `Verified` | `Blocked`
+
+## Roadmap Phases
+
+| Phase | Scope | Status | Notes |
+|---|---|---|---|
+| Phase 0 — Foundation | Monorepo, Expo/Next shells, shared packages, tokens, i18n, Emulator Suite, CI | Verified | `pnpm lint`, `typecheck`, `test`, `build`, `expo-doctor` (20/20), and `emulators:test` passed |
+| Phase 1 — Identity & Shop Setup | Firebase Auth, user profile, create/join business, roles, shop profile, demo tenant, dashboard | In Progress | Designing vertical slice & backend contracts |
+| Phase 2 — Inventory & Customer Foundation | Products, units/conversions, stock movements, customers, search/filter/pagination, CSV preview | Not Started | Depends on Phase 1 |
+| Phase 3 — POS & Khata | Cart, sales, split tender, credit sales, payments, immutable ledger events, receipts, reversals, offline queue | Not Started | Depends on Phase 2 |
+| Phase 4 — Supplier Bill Scanner & Margin Guard | Image upload, structured extraction, confidence, editable review, price comparison, alerts, purchase confirm | Not Started | Depends on Phase 2 & 3 |
+| Phase 5 — AI Copilot & Voice-to-Ledger | Multilingual text/voice, allowlisted tools, preview/confirm/cancel, audit, quotas, fallback | Not Started | Depends on Phase 3 & 4 |
+| Phase 6 — Suppliers, Expenses & Financial Reports | Suppliers, POs, payables, expenses, date-range P&L/cash-flow reports, CSV/PDF exports | Not Started | Depends on Phase 3 & 4 |
+| Phase 7 — Merchant Growth (Marketing Studio) | Consent-aware segments, local-language promo/reminder drafts, WhatsApp prefilled draft, frequency caps | Not Started | Depends on Phase 3 & 6 |
+| Phase 8 — Pilot Hardening & Release Prep | Notifications, web dashboard polish, admin console, offline sync hardening, security audit, release prep | Not Started | Depends on Phase 1–7 |
+| Phase 9 — Customer Marketplace | Separate customer app, store discovery, catalogue, cart, pickup/scheduled delivery | Blocked | Requires Phase 1–8 merchant foundation + separate approval |
+| Phase 10 — Retail Network | Supplier marketplace, quotes, group buying, stock transfers, ONDC feasibility | Blocked | Requires Phase 9 + legal/ONDC participant onboarding |

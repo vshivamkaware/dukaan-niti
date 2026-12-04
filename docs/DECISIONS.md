@@ -1,0 +1,27 @@
+# Architecture & Product Decisions Log
+
+## DEC-001 — Monorepo Tooling: pnpm Workspaces + Turborepo (2026-12-05)
+- **Context:** Need fast, deterministic workspace resolution across Expo SDK 58, Next.js 16, shared TS packages, and Firebase Cloud Functions on Windows.
+- **Decision:** Use `pnpm@10.33.0` workspaces + `turbo@2.11.13`.
+- **Rationale:** `pnpm` 10.33 is already installed locally; Expo SDK 52+ (including SDK 58) natively supports `pnpm` monorepos in `expo/metro-config`.
+
+## DEC-002 — Pin TypeScript at `6.0.3` Instead of `7.0.2` (2026-12-05)
+- **Context:** `typescript@latest` is `7.0.2`, while `eslint-config-next@16.5.0` and `typescript-eslint@8.74.0` specify `typescript >=4.8.4 <6.1.0`.
+- **Decision:** Pin `typescript@6.0.3` across the monorepo.
+- **Rationale:** Prevents peer dependency mismatches and broken ESLint TypeScript parsing across apps.
+
+## DEC-003 — Separate `apps/merchant-web` and `apps/platform-admin` (2026-12-05)
+- **Context:** `docs/ARCHITECTURE.md` defines separate `merchant-web` and `platform-admin` Next.js apps; `docs/SECURITY.md` mandates separating admin roles from merchant roles; `docs/UI_UX_SPEC.md` requires a visually distinct admin console.
+- **Decision:** Scaffold both `apps/merchant-web` (port 3000) and `apps/platform-admin` (port 3001) as separate Next.js 16 apps consuming shared `@dukaan-niti/*` packages.
+
+## DEC-004 — Cloud Functions Runtime Node.js 22 (2026-12-05)
+- **Context:** `firebase-admin@14.5.1` requires `node >=22`. Cloud Functions for Firebase supports Node.js 22 for both 1st and 2nd gen functions (Node 18 deprecated; Node 20 decommissioned).
+- **Decision:** Configure `functions` with `engines.node: "22"` and `firebase.json` `functions[0].runtime: "nodejs22"`.
+
+## DEC-005 — Defer `@react-native-firebase/*` Native Modules to Phase 1 (2026-12-05)
+- **Context:** Production Android will use `@react-native-firebase/*` with `expo-dev-client` for native offline Firestore, FCM, and App Check. However, Phase 0 has no Firebase project `google-services.json` and no local Android SDK/EAS build environment.
+- **Decision:** Configure `expo-dev-client@58.0.22` in `apps/merchant-mobile` and keep Firebase client placeholders emulator-ready in `@dukaan-niti/api-client`, deferring native `@react-native-firebase/*` Gradle config plugins to Phase 1.
+
+## DEC-006 — INR Money Representation & Explicit Units (2026-12-05)
+- **Context:** Financial accuracy across POS, khata, supplier bills, and Margin Guard.
+- **Decision:** Store and compute all INR values in integer paise (`1 INR = 100 paise`, `safe integer` bounds) and require explicit `UnitCode` (`kg`, `g`, `l`, `ml`, `pcs`, `pack`, `box`, `dozen`) on all quantities.

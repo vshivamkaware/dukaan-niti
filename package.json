@@ -1,0 +1,36 @@
+{
+  "name": "dukaan-niti",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dukaan-Niti — Multilingual AI Margin & Operations Copilot for Indian retail",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "pnpm --filter @dukaan-niti/merchant-web dev",
+    "dev:admin": "pnpm --filter @dukaan-niti/platform-admin dev",
+    "dev:mobile": "pnpm --filter @dukaan-niti/merchant-mobile start",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "emulators:start": "firebase emulators:start --project demo-dukaan-niti",
+    "emulators:test": "firebase emulators:exec --project demo-dukaan-niti \"pnpm --filter @dukaan-niti/firebase-tests test:rules\""
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "26.6.11",
+    "eslint": "9.39.5",
+    "firebase-tools": "15.38.1",
+    "prettier": "3.10.2",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}
