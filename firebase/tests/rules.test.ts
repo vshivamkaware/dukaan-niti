@@ -140,8 +140,48 @@ describe('Phase 1 tenant isolation and RBAC Firestore/Storage rules', () => {
     );
   });
 
-  it('denies Storage uploads in Phase 1 until tenant-scoped bill upload phase', async () => {
-    const authStorage = testEnv.authenticatedContext('owner_a').storage();
-    await assertFails(uploadString(ref(authStorage, 'businesses/biz_a/bills/b1.jpg'), 'fake'));
+  it('enforces tenant-scoped Storage bill image upload rules and denies cross-tenant/non-image uploads', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'businesses/biz_a/members/owner_a'), {
+        uid: 'owner_a',
+        role: 'business_owner',
+        status: 'active',
+      });
+      await setDoc(doc(db, 'businesses/biz_a/members/cashier_a'), {
+        uid: 'cashier_a',
+        role: 'cashier',
+        status: 'active',
+      });
+    });
+
+    const ownerStorage = testEnv.authenticatedContext('owner_a').storage();
+    await assertSucceeds(
+      uploadString(ref(ownerStorage, 'businesses/biz_a/bills/bill1.jpg'), 'jpegbytes', 'raw', {
+        contentType: 'image/jpeg',
+      }),
+    );
+
+    // Non-image contentType rejected
+    await assertFails(
+      uploadString(ref(ownerStorage, 'businesses/biz_a/bills/bad.txt'), 'text', 'raw', {
+        contentType: 'text/plain',
+      }),
+    );
+
+    // Cross-tenant upload rejected
+    await assertFails(
+      uploadString(ref(ownerStorage, 'businesses/biz_b/bills/bill2.jpg'), 'jpegbytes', 'raw', {
+        contentType: 'image/jpeg',
+      }),
+    );
+
+    // Cashier cannot upload supplier bills
+    const cashierStorage = testEnv.authenticatedContext('cashier_a').storage();
+    await assertFails(
+      uploadString(ref(cashierStorage, 'businesses/biz_a/bills/bill3.jpg'), 'jpegbytes', 'raw', {
+        contentType: 'image/jpeg',
+      }),
+    );
   });
 });

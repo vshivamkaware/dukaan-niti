@@ -30,3 +30,10 @@
 - Transactional Cloud Functions (`createSale`, `reverseSale`, `listSales`, `recordCustomerPayment`, `listLedgerEvents`, `reconcileCustomerBalance`), immutable ledger Firestore rules, and composite indexes.
 - Storage-agnostic offline sale draft queue (`@dukaan-niti/api-client`) with stable `idempotencyKey` sync.
 - Full POS billing, Receipt view, Offline Draft sync, Sale Reversal, and Khata ledger/payment UIs in `apps/merchant-web` and `apps/merchant-mobile`.
+
+## [0.5.0-phase4] - 2026-12-05
+### Added
+- Supplier Bill Scanner & Margin Guard deterministic domain logic (`evaluateMarginGuardLine`, `buildNegotiationDraft`) and `.strict()` Zod extraction schemas in `@dukaan-niti/domain` and `@dukaan-niti/validation`.
+- Server-side `AIProvider` (`DeterministicBillExtractorProvider`, `GeminiAIProvider`, `sanitizeUntrustedBillLines`), `suppliersService` (`upsertSupplier`, `listSuppliers`), and `billScannerService` (`scanSupplierBill`, `confirmSupplierBill`, `listSupplierBills`).
+- Tenant-scoped Firebase Storage rules for bill uploads (`businesses/{businessId}/bills/{fileName}`) and composite indexes.
+- Suppliers, Bill Scanner review/edit/Margin Guard alerts, and Purchase Confirm UIs in `apps/merchant-web` (`SuppliersBillsView`) and `apps/merchant-mobile` (`app/bill-scanner.tsx`).

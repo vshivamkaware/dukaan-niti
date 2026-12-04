@@ -2,7 +2,34 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Phase 0 default-deny baseline; tenant-scoped storage paths are introduced in Phase 1+.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function memberDoc(businessId) {
+      return firestore.get(/databases/(default)/documents/businesses/$(businessId)/members/$(request.auth.uid));
+    }
+
+    function isActiveMember(businessId) {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/businesses/$(businessId)/members/$(request.auth.uid))
+        && memberDoc(businessId).data.status == 'active';
+    }
+
+    function canUploadBill(businessId) {
+      return isActiveMember(businessId)
+        && memberDoc(businessId).data.role in ['business_owner', 'business_admin', 'manager', 'inventory_staff'];
+    }
+
+    match /businesses/{businessId}/bills/{fileName} {
+      allow read: if isActiveMember(businessId);
+      allow create, update: if canUploadBill(businessId)
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

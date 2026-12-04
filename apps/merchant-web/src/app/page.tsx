@@ -13,6 +13,7 @@ import { KhataView } from '../components/KhataView';
 import { OnboardingView } from '../components/OnboardingView';
 import { PosView } from '../components/PosView';
 import { SettingsStaffView } from '../components/SettingsStaffView';
+import { SuppliersBillsView } from '../components/SuppliersBillsView';
 import { getWebFirebase } from '../lib/firebase';
 
 export default function MerchantHomePage() {
@@ -23,7 +24,7 @@ export default function MerchantHomePage() {
   const [loadingContext, setLoadingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<
-    'overview' | 'pos' | 'inventory' | 'khata' | 'customers' | 'settings'
+    'overview' | 'pos' | 'inventory' | 'khata' | 'suppliers' | 'customers' | 'settings'
   >('overview');
   const [showOnboarding, setShowOnboarding] = useState(false);
 
@@ -209,6 +210,17 @@ export default function MerchantHomePage() {
           </button>
           <button
             type="button"
+            onClick={() => setSection('suppliers')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'suppliers' ? colors.brandSoft : 'transparent',
+              color: section === 'suppliers' ? colors.brandPrimary : colors.textPrimary,
+            }}
+          >
+            Bill Scanner & Suppliers
+          </button>
+          <button
+            type="button"
             onClick={() => setSection('customers')}
             className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
             style={{
@@ -344,6 +356,14 @@ export default function MerchantHomePage() {
             businessId={business.id}
             shopName={business.name}
             onPaymentRecorded={() => loadContext(business.id)}
+          />
+        ) : section === 'suppliers' ? (
+          <SuppliersBillsView
+            key={`sup_${business.id}`}
+            language={language}
+            businessId={business.id}
+            membership={membership}
+            onUpdated={() => loadContext(business.id)}
           />
         ) : section === 'inventory' ? (
           <InventoryView

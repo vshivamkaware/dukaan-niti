@@ -225,6 +225,10 @@ export default function MoreSettingsScreen() {
           </View>
         )}
 
+        <Pressable onPress={() => router.push('/bill-scanner')} style={styles.secondaryButton}>
+          <Text style={styles.secondaryButtonText}>Bill Scanner & Margin Guard</Text>
+        </Pressable>
+
         <Pressable onPress={() => router.push('/customers')} style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>{dict.customersTitle}</Text>
         </Pressable>

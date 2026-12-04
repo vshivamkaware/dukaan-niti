@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
+import * as billScannerService from './bill-scanner/billScannerService.js';
 import * as businessService from './businesses/businessService.js';
 import * as customerService from './customers/customerService.js';
 import * as inventoryService from './inventory/inventoryService.js';
@@ -9,6 +10,7 @@ import * as ledgerService from './ledger/ledgerService.js';
 import { requireAuthActor } from './lib/auth.js';
 import { toHttpsError } from './lib/errors.js';
 import * as salesService from './sales/salesService.js';
+import * as suppliersService from './suppliers/suppliersService.js';
 
 if (getApps().length === 0) {
   initializeApp();
@@ -140,4 +142,24 @@ export const listLedgerEvents = wrapAuthedCallable((actor, data) =>
 
 export const reconcileCustomerBalance = wrapAuthedCallable((actor, data) =>
   ledgerService.reconcileCustomerBalance(db, actor, data),
+);
+
+export const upsertSupplier = wrapAuthedCallable((actor, data) =>
+  suppliersService.upsertSupplier(db, actor, data),
+);
+
+export const listSuppliers = wrapAuthedCallable((actor, data) =>
+  suppliersService.listSuppliers(db, actor, data),
+);
+
+export const scanSupplierBill = wrapAuthedCallable((actor, data) =>
+  billScannerService.scanSupplierBill(db, actor, data),
+);
+
+export const confirmSupplierBill = wrapAuthedCallable((actor, data) =>
+  billScannerService.confirmSupplierBill(db, actor, data),
+);
+
+export const listSupplierBills = wrapAuthedCallable((actor, data) =>
+  billScannerService.listSupplierBills(db, actor, data),
 );

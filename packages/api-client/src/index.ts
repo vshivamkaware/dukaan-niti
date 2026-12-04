@@ -24,6 +24,8 @@ import type {
   Product,
   Sale,
   StaffInvite,
+  Supplier,
+  SupplierBill,
   UserMembershipSummary,
   UserProfile,
 } from '@dukaan-niti/domain';
@@ -31,6 +33,7 @@ import {
   AcceptStaffInviteInputSchema,
   AdjustStockInputSchema,
   BootstrapDemoBusinessInputSchema,
+  ConfirmSupplierBillInputSchema,
   CreateBusinessInputSchema,
   CreateSaleInputSchema,
   GetBusinessContextInputSchema,
@@ -41,18 +44,23 @@ import {
   ListProductMovementsInputSchema,
   ListProductsInputSchema,
   ListSalesInputSchema,
+  ListSupplierBillsInputSchema,
+  ListSuppliersInputSchema,
   ReconcileCustomerBalanceInputSchema,
   RecordCustomerPaymentInputSchema,
   ReverseSaleInputSchema,
   RevokeMemberInputSchema,
+  ScanSupplierBillInputSchema,
   UpdateMemberRoleInputSchema,
   UpdateShopProfileInputSchema,
   UpsertCustomerInputSchema,
   UpsertProductInputSchema,
+  UpsertSupplierInputSchema,
   UpsertUserProfileInputSchema,
   type AcceptStaffInviteInput,
   type AdjustStockInput,
   type BootstrapDemoBusinessInput,
+  type ConfirmSupplierBillInput,
   type CreateBusinessInput,
   type CreateSaleInput,
   type GetBusinessContextInput,
@@ -63,14 +71,18 @@ import {
   type ListProductMovementsInput,
   type ListProductsInput,
   type ListSalesInput,
+  type ListSupplierBillsInput,
+  type ListSuppliersInput,
   type ReconcileCustomerBalanceInput,
   type RecordCustomerPaymentInput,
   type ReverseSaleInput,
   type RevokeMemberInput,
+  type ScanSupplierBillInput,
   type UpdateMemberRoleInput,
   type UpdateShopProfileInput,
   type UpsertCustomerInput,
   type UpsertProductInput,
+  type UpsertSupplierInput,
   type UpsertUserProfileInput,
 } from '@dukaan-niti/validation';
 
@@ -372,6 +384,47 @@ export function createMerchantApiClient(functions: Functions) {
           inSync: boolean;
         }
       >(functions, 'reconcileCustomerBalance');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async upsertSupplier(input: UpsertSupplierInput): Promise<Supplier> {
+      const payload = UpsertSupplierInputSchema.parse(input);
+      const fn = httpsCallable<UpsertSupplierInput, Supplier>(functions, 'upsertSupplier');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listSuppliers(input: ListSuppliersInput): Promise<Supplier[]> {
+      const payload = ListSuppliersInputSchema.parse(input);
+      const fn = httpsCallable<ListSuppliersInput, Supplier[]>(functions, 'listSuppliers');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async scanSupplierBill(input: ScanSupplierBillInput): Promise<SupplierBill> {
+      const payload = ScanSupplierBillInputSchema.parse(input);
+      const fn = httpsCallable<ScanSupplierBillInput, SupplierBill>(functions, 'scanSupplierBill');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async confirmSupplierBill(input: ConfirmSupplierBillInput): Promise<SupplierBill> {
+      const payload = ConfirmSupplierBillInputSchema.parse(input);
+      const fn = httpsCallable<ConfirmSupplierBillInput, SupplierBill>(
+        functions,
+        'confirmSupplierBill',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listSupplierBills(input: ListSupplierBillsInput): Promise<SupplierBill[]> {
+      const payload = ListSupplierBillsInputSchema.parse(input);
+      const fn = httpsCallable<ListSupplierBillsInput, SupplierBill[]>(
+        functions,
+        'listSupplierBills',
+      );
       const res = await fn(payload);
       return res.data;
     },

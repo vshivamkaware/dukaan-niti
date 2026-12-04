@@ -27,3 +27,8 @@
 - **Format, Lint, Typecheck, Build:** All passed (`10/10` lint/typecheck, `9/9` builds).
 - **Unit Tests (`pnpm test`):** Passed (`40/40` unit tests: `domain` 15, `validation` 12, `api-client` 3, `functions` 3, `ui-tokens` 2, `localization` 2, `merchant-mobile` 1, `merchant-web` 1, `platform-admin` 1).
 - **Firebase Emulator E2E & Rules (`pnpm emulators:test`):** Passed (`9/9` tests across 4 files) verifying server-side total recomputation, tampered tender rejection, idempotent split-tender sale posting, partial payment settlement, ledger balance reconciliation, concurrent stock policy (`Promise.all` race -> 1 posted, 1 `FAILED_PRECONDITION`), cashier reversal denial (403), owner sale reversal with stock & ledger restoration, and direct-write denial on `sales`, `ledgerEvents`, and `invoices`.
+
+## Phase 4 — Supplier Bill Scanner & Margin Guard (Verified 2026-12-05)
+- **Format, Lint, Typecheck, Build:** All passed (`pnpm format`, `10/10` lint/typecheck, `9/9` builds).
+- **Unit Tests (`pnpm test`):** Passed (`48/48` unit tests: `domain` 18, `validation` 14, `functions` 6, `api-client` 3, `ui-tokens` 2, `localization` 2, `merchant-mobile` 1, `merchant-web` 1, `platform-admin` 1).
+- **Firebase Emulator E2E & Rules (`pnpm emulators:test`):** Passed (`10/10` tests across 5 files) verifying `scanSupplierBill` writes `pending_review` without mutating stock, server-side Margin Guard price spike detection, untrusted AI line-note sanitization, `confirmSupplierBill` atomic idempotent stock + weighted-average cost update, duplicate bill confirmation safety, and tenant isolation on `suppliers`, `supplierBills`, and Storage bill uploads.

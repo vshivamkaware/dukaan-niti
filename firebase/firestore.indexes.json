@@ -48,6 +48,14 @@
         { "fieldPath": "sourceId", "order": "ASCENDING" },
         { "fieldPath": "eventType", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "suppliers",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "normalizedName", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

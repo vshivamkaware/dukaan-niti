@@ -17,3 +17,7 @@
 ## Phase 3 — POS & Khata (Verified 2026-12-05)
 - **Financial immutability & server recomputation:** `createSale` ignores client totals and recomputes subtotal, tax, COGS, and tender reconciliation strictly from Firestore product prices/costs. `sales`, `ledgerEvents`, and `invoices` are read-only for clients in `firestore.rules`.
 - **Reversal RBAC & credit safety:** `reverseSale` rejects `cashier` (403) and appends `sale_reversal_credit` events referencing `reversalOfEventId` instead of mutating or deleting past ledger entries. `recordCustomerPayment` blocks overpayment above current balance. No card numbers/CVVs are stored.
+
+## Phase 4 — Supplier Bill Scanner & Margin Guard (Verified 2026-12-05)
+- **Untrusted AI/upload isolation:** `AIProvider` runs strictly server-side with strict Zod validation (`.strict()`) and `sanitizeUntrustedBillLines` strips prompt-injection / HTML payloads. `scanSupplierBill` persists a `pending_review` bill document only and never writes `stockQty` or ledger events prior to merchant confirmation.
+- **Storage & confirmation integrity:** `storage.rules` restricts `businesses/{businessId}/bills/{fileName}` writes to authenticated `owner|admin|manager|inventory_staff` with `<=10MB` `image/jpeg|png|webp`. `confirmSupplierBill` re-evaluates Margin Guard pricing deterministically and uses idempotency keys + Firestore transactions.
