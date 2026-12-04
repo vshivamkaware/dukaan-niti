@@ -10,3 +10,6 @@
 - **Server-authoritative memberships & invites:** All writes to `users/{uid}`, `users/{uid}/memberships/{businessId}`, `businesses/{businessId}`, `businesses/{businessId}/members/{uid}`, `staffInvites`, `inviteCodes`, `dashboardSummary`, and `auditLogs` are denied to direct client writes in `firestore.rules`.
 - **No self-assigned owner/admin:** `inviteStaff` forbids `business_owner` and forbids `business_admin` from inviting another `business_admin`; `acceptStaffInvite` reads role strictly from the server-stored invite record.
 - **Cross-tenant isolation:** Verified in both `rules.test.ts` (Owner A denied read on `businesses/biz_b`) and `phase1-e2e.test.ts` (Owner B receives HTTP 403 `permission-denied` from `getBusinessContext` on Business A).
+
+## Phase 2 — Inventory & Customer Foundation (Verified 2026-12-05)
+- **Server-authoritative stock & customer credit limits:** Direct client writes to `products`, `inventoryMovements`, and `customers` are denied in `firestore.rules`. `adjustStock` rejects `cashier` role (403) and unit mismatches (400); `upsertCustomer` rejects `cashier` setting `creditLimitMinor > 0` (403) and preserves server-derived `balanceProjectionMinor`.

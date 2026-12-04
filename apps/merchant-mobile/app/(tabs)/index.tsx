@@ -16,7 +16,7 @@ export default function HomeDashboardScreen() {
     return null;
   }
 
-  const kpis: Array<[string, number]> = [
+  const kpis: [string, number][] = [
     [dict.todaySalesLabel, summary?.todaySalesMinor ?? 0],
     [dict.paymentsReceivedLabel, summary?.paymentsReceivedMinor ?? 0],
     [dict.creditGivenLabel, summary?.creditGivenMinor ?? 0],

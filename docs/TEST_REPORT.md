@@ -17,3 +17,8 @@
 - **Unit Tests (`pnpm test`):** Passed (`26/26` unit tests: `domain` 8, `validation` 6, `functions` 3, `ui-tokens` 2, `localization` 2, `api-client` 2, `merchant-mobile` 1, `merchant-web` 1, `platform-admin` 1).
 - **Build (`pnpm build`):** Passed (`9/9` tasks, including `merchant-web`, `platform-admin`, `functions`, and `merchant-mobile` Android Hermes bundle export).
 - **Firebase Emulator E2E & Security Rules (`pnpm emulators:test`):** Passed (`5/5` tests: `2/2` end-to-end Cloud Functions tests verifying auth, idempotent `createBusiness`, `inviteStaff`/`acceptStaffInvite`, RBAC denial for cashier, cross-tenant denial, and demo bootstrap; `3/3` Firestore/Storage security rules tests verifying tenant isolation and direct-write denial).
+
+## Phase 2 — Inventory & Customer Foundation (Verified 2026-12-05)
+- **Format (`pnpm format:check`), Lint (`pnpm lint`), Typecheck (`pnpm typecheck`), Build (`pnpm build`):** All passed (`10/10` lint/typecheck, `9/9` builds).
+- **Unit Tests (`pnpm test`):** Passed (`32/32` unit tests: `domain` 11, `validation` 9, `functions` 3, `ui-tokens` 2, `localization` 2, `api-client` 2, `merchant-mobile` 1, `merchant-web` 1, `platform-admin` 1).
+- **Firebase Emulator E2E & Rules (`pnpm emulators:test`):** Passed (`8/8` tests: `phase1-e2e` 2, `phase2-e2e` 2, `rules` 4) verifying unit conversion & mismatch rejection, idempotent stock adjustments, cashier stock/credit-limit RBAC denial, cross-tenant denial, and direct-write protection on `products`, `inventoryMovements`, and `customers`.

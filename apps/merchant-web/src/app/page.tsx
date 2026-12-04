@@ -7,6 +7,8 @@ import type { BusinessContextPayload } from '@dukaan-niti/api-client';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
 import { AuthView } from '../components/AuthView';
+import { CustomersView } from '../components/CustomersView';
+import { InventoryView } from '../components/InventoryView';
 import { OnboardingView } from '../components/OnboardingView';
 import { SettingsStaffView } from '../components/SettingsStaffView';
 import { getWebFirebase } from '../lib/firebase';
@@ -18,7 +20,9 @@ export default function MerchantHomePage() {
   const [context, setContext] = useState<BusinessContextPayload | null>(null);
   const [loadingContext, setLoadingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [section, setSection] = useState<'overview' | 'settings'>('overview');
+  const [section, setSection] = useState<'overview' | 'inventory' | 'customers' | 'settings'>(
+    'overview',
+  );
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   const dict = getDictionary(language);
@@ -170,6 +174,28 @@ export default function MerchantHomePage() {
           </button>
           <button
             type="button"
+            onClick={() => setSection('inventory')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'inventory' ? colors.brandSoft : 'transparent',
+              color: section === 'inventory' ? colors.brandPrimary : colors.textPrimary,
+            }}
+          >
+            {dict.navInventory}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('customers')}
+            className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
+            style={{
+              backgroundColor: section === 'customers' ? colors.brandSoft : 'transparent',
+              color: section === 'customers' ? colors.brandPrimary : colors.textPrimary,
+            }}
+          >
+            {dict.customersTitle}
+          </button>
+          <button
+            type="button"
             onClick={() => setSection('settings')}
             className="min-h-11 flex-1 rounded-xl px-3.5 text-left text-sm font-semibold md:flex-none"
             style={{
@@ -279,6 +305,21 @@ export default function MerchantHomePage() {
               </section>
             </div>
           </div>
+        ) : section === 'inventory' ? (
+          <InventoryView
+            key={`inv_${business.id}`}
+            language={language}
+            businessId={business.id}
+            membership={membership}
+            onSummaryChanged={() => loadContext(business.id)}
+          />
+        ) : section === 'customers' ? (
+          <CustomersView
+            key={`cust_${business.id}`}
+            language={language}
+            businessId={business.id}
+            membership={membership}
+          />
         ) : (
           <SettingsStaffView
             key={business.id}

@@ -105,6 +105,32 @@ describe('Phase 1 tenant isolation and RBAC Firestore/Storage rules', () => {
     );
   });
 
+  it('denies direct client writes to products, inventoryMovements, and customers and blocks cross-tenant reads', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'businesses/biz_a/members/cashier_a'), {
+        uid: 'cashier_a',
+        role: 'cashier',
+        status: 'active',
+      });
+      await setDoc(doc(db, 'businesses/biz_a/products/prod_1'), { name: 'Rice', stockQty: 10 });
+      await setDoc(doc(db, 'businesses/biz_b/products/prod_2'), { name: 'Wheat', stockQty: 20 });
+    });
+
+    const cashierADb = testEnv.authenticatedContext('cashier_a').firestore();
+    await assertSucceeds(getDoc(doc(cashierADb, 'businesses/biz_a/products/prod_1')));
+    await assertFails(getDoc(doc(cashierADb, 'businesses/biz_b/products/prod_2')));
+    await assertFails(
+      setDoc(doc(cashierADb, 'businesses/biz_a/products/prod_1'), { name: 'Rice', stockQty: 999 }),
+    );
+    await assertFails(
+      setDoc(doc(cashierADb, 'businesses/biz_a/inventoryMovements/mov_1'), { delta: 100 }),
+    );
+    await assertFails(
+      setDoc(doc(cashierADb, 'businesses/biz_a/customers/cust_1'), { balanceProjectionMinor: 0 }),
+    );
+  });
+
   it('denies Storage uploads in Phase 1 until tenant-scoped bill upload phase', async () => {
     const authStorage = testEnv.authenticatedContext('owner_a').storage();
     await assertFails(uploadString(ref(authStorage, 'businesses/biz_a/bills/b1.jpg'), 'fake'));

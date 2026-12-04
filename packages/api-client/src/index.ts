@@ -16,29 +16,46 @@ import {
 import type {
   Business,
   BusinessMember,
+  Customer,
   DashboardSummary,
+  InventoryMovement,
+  Product,
   StaffInvite,
   UserMembershipSummary,
   UserProfile,
 } from '@dukaan-niti/domain';
 import {
   AcceptStaffInviteInputSchema,
+  AdjustStockInputSchema,
   BootstrapDemoBusinessInputSchema,
   CreateBusinessInputSchema,
   GetBusinessContextInputSchema,
+  ImportProductsCsvInputSchema,
   InviteStaffInputSchema,
+  ListCustomersInputSchema,
+  ListProductMovementsInputSchema,
+  ListProductsInputSchema,
   RevokeMemberInputSchema,
   UpdateMemberRoleInputSchema,
   UpdateShopProfileInputSchema,
+  UpsertCustomerInputSchema,
+  UpsertProductInputSchema,
   UpsertUserProfileInputSchema,
   type AcceptStaffInviteInput,
+  type AdjustStockInput,
   type BootstrapDemoBusinessInput,
   type CreateBusinessInput,
   type GetBusinessContextInput,
+  type ImportProductsCsvInput,
   type InviteStaffInput,
+  type ListCustomersInput,
+  type ListProductMovementsInput,
+  type ListProductsInput,
   type RevokeMemberInput,
   type UpdateMemberRoleInput,
   type UpdateShopProfileInput,
+  type UpsertCustomerInput,
+  type UpsertProductInput,
   type UpsertUserProfileInput,
 } from '@dukaan-niti/validation';
 
@@ -212,6 +229,71 @@ export function createMerchantApiClient(functions: Functions) {
         functions,
         'getBusinessContext',
       );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async upsertProduct(input: UpsertProductInput): Promise<Product> {
+      const payload = UpsertProductInputSchema.parse(input);
+      const fn = httpsCallable<UpsertProductInput, Product>(functions, 'upsertProduct');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async adjustStock(
+      input: AdjustStockInput,
+    ): Promise<{ product: Product; movement: InventoryMovement }> {
+      const payload = AdjustStockInputSchema.parse(input);
+      const fn = httpsCallable<AdjustStockInput, { product: Product; movement: InventoryMovement }>(
+        functions,
+        'adjustStock',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listProducts(
+      input: ListProductsInput,
+    ): Promise<{ items: Product[]; nextCursorId: string | null }> {
+      const payload = ListProductsInputSchema.parse(input);
+      const fn = httpsCallable<
+        ListProductsInput,
+        { items: Product[]; nextCursorId: string | null }
+      >(functions, 'listProducts');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listProductMovements(input: ListProductMovementsInput): Promise<InventoryMovement[]> {
+      const payload = ListProductMovementsInputSchema.parse(input);
+      const fn = httpsCallable<ListProductMovementsInput, InventoryMovement[]>(
+        functions,
+        'listProductMovements',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async importProductsCsv(input: ImportProductsCsvInput): Promise<{ importedCount: number }> {
+      const payload = ImportProductsCsvInputSchema.parse(input);
+      const fn = httpsCallable<ImportProductsCsvInput, { importedCount: number }>(
+        functions,
+        'importProductsCsv',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async upsertCustomer(input: UpsertCustomerInput): Promise<Customer> {
+      const payload = UpsertCustomerInputSchema.parse(input);
+      const fn = httpsCallable<UpsertCustomerInput, Customer>(functions, 'upsertCustomer');
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listCustomers(input: ListCustomersInput): Promise<Customer[]> {
+      const payload = ListCustomersInputSchema.parse(input);
+      const fn = httpsCallable<ListCustomersInput, Customer[]>(functions, 'listCustomers');
       const res = await fn(payload);
       return res.data;
     },

@@ -56,6 +56,21 @@ service cloud.firestore {
         allow read: if hasAnyRole(businessId, ['business_owner', 'business_admin']);
         allow write: if false;
       }
+
+      match /products/{productId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
+
+      match /inventoryMovements/{movementId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
+
+      match /customers/{customerId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
     }
 
     // Default deny for inviteCodes, idempotency, and all unspecified collections

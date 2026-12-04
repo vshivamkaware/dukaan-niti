@@ -3,6 +3,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
 import * as businessService from './businesses/businessService.js';
+import * as customerService from './customers/customerService.js';
+import * as inventoryService from './inventory/inventoryService.js';
 import { requireAuthActor } from './lib/auth.js';
 import { toHttpsError } from './lib/errors.js';
 
@@ -84,4 +86,32 @@ export const revokeMember = wrapAuthedCallable((actor, data) =>
 
 export const getBusinessContext = wrapAuthedCallable((actor, data) =>
   businessService.getBusinessContext(db, actor, data),
+);
+
+export const upsertProduct = wrapAuthedCallable((actor, data) =>
+  inventoryService.upsertProduct(db, actor, data),
+);
+
+export const adjustStock = wrapAuthedCallable((actor, data) =>
+  inventoryService.adjustStock(db, actor, data),
+);
+
+export const listProducts = wrapAuthedCallable((actor, data) =>
+  inventoryService.listProducts(db, actor, data),
+);
+
+export const listProductMovements = wrapAuthedCallable((actor, data) =>
+  inventoryService.listProductMovements(db, actor, data),
+);
+
+export const importProductsCsv = wrapAuthedCallable((actor, data) =>
+  inventoryService.importProductsCsv(db, actor, data),
+);
+
+export const upsertCustomer = wrapAuthedCallable((actor, data) =>
+  customerService.upsertCustomer(db, actor, data),
+);
+
+export const listCustomers = wrapAuthedCallable((actor, data) =>
+  customerService.listCustomers(db, actor, data),
 );

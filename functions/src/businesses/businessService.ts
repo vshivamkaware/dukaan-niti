@@ -9,7 +9,10 @@ import {
   slugifyShopName,
   type Business,
   type BusinessMember,
+  type Customer,
   type DashboardSummary,
+  type InventoryMovement,
+  type Product,
   type StaffInvite,
   type UserMembershipSummary,
   type UserProfile,
@@ -343,6 +346,142 @@ export async function bootstrapDemoBusiness(
       metadata: { isDemo: true },
       nowIso,
     });
+
+    const demoProducts: Array<Omit<Product, 'id' | 'businessId' | 'createdAt' | 'updatedAt'>> = [
+      {
+        name: 'Indrayani Rice',
+        normalizedName: 'indrayani rice',
+        aliases: ['इंद्रायणी तांदूळ', 'chawal'],
+        barcode: '890100000001',
+        category: 'grains_pulses',
+        baseUnit: 'kg',
+        unitConversions: [],
+        purchaseCostMinor: 5800,
+        sellingPriceMinor: 6800,
+        taxRateBps: 0,
+        currency: CURRENCY_CODE,
+        stockQty: 42,
+        reorderPoint: 10,
+        trackExpiry: false,
+        status: 'active',
+      },
+      {
+        name: 'Fortune Sunflower Oil 1L',
+        normalizedName: 'fortune sunflower oil 1l',
+        aliases: ['तेल', 'tel'],
+        barcode: '890100000002',
+        category: 'oils_ghee',
+        baseUnit: 'l',
+        unitConversions: [],
+        purchaseCostMinor: 12400,
+        sellingPriceMinor: 13800,
+        taxRateBps: 500,
+        currency: CURRENCY_CODE,
+        stockQty: 4,
+        reorderPoint: 6,
+        trackExpiry: false,
+        status: 'active',
+      },
+      {
+        name: 'Tata Salt 1kg',
+        normalizedName: 'tata salt 1kg',
+        aliases: ['मीठ', 'namak'],
+        barcode: '890100000003',
+        category: 'spices_masala',
+        baseUnit: 'kg',
+        unitConversions: [],
+        purchaseCostMinor: 2200,
+        sellingPriceMinor: 2800,
+        taxRateBps: 0,
+        currency: CURRENCY_CODE,
+        stockQty: 18,
+        reorderPoint: 5,
+        trackExpiry: false,
+        status: 'active',
+      },
+      {
+        name: 'Amul Taaza Milk 500ml',
+        normalizedName: 'amul taaza milk 500ml',
+        aliases: ['दूध', 'doodh'],
+        barcode: '890100000004',
+        category: 'dairy_bakery',
+        baseUnit: 'pack',
+        unitConversions: [],
+        purchaseCostMinor: 2500,
+        sellingPriceMinor: 2700,
+        taxRateBps: 0,
+        currency: CURRENCY_CODE,
+        stockQty: 3,
+        reorderPoint: 8,
+        trackExpiry: true,
+        status: 'active',
+      },
+    ];
+
+    for (const dp of demoProducts) {
+      const pRef = db.collection(`businesses/${bizRef.id}/products`).doc();
+      const prod: Product = {
+        ...dp,
+        id: pRef.id,
+        businessId: bizRef.id,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      tx.set(pRef, prod);
+      const movRef = db.collection(`businesses/${bizRef.id}/inventoryMovements`).doc();
+      const mov: InventoryMovement = {
+        id: movRef.id,
+        businessId: bizRef.id,
+        productId: pRef.id,
+        productName: prod.name,
+        movementType: 'opening',
+        quantity: prod.stockQty,
+        unit: prod.baseUnit,
+        baseUnit: prod.baseUnit,
+        baseQuantityDelta: prod.stockQty,
+        sourceType: 'manual',
+        reason: 'Demo sample opening stock',
+        occurredAt: nowIso,
+        createdBy: actor.uid,
+        idempotencyKey: `demo_${pRef.id}`,
+        createdAt: nowIso,
+      };
+      tx.set(movRef, mov);
+    }
+
+    const demoCustomers: Array<Omit<Customer, 'id' | 'businessId' | 'createdAt' | 'updatedAt'>> = [
+      {
+        name: 'Suresh Deshmukh (Demo)',
+        normalizedName: 'suresh deshmukh (demo)',
+        phoneE164: '+919822000111',
+        preferredLanguage: 'mr',
+        communicationConsent: true,
+        creditLimitMinor: 300000,
+        balanceProjectionMinor: 0,
+        status: 'active',
+      },
+      {
+        name: 'Anita Kulkarni (Demo)',
+        normalizedName: 'anita kulkarni (demo)',
+        phoneE164: '+919822000222',
+        preferredLanguage: 'mr',
+        communicationConsent: false,
+        creditLimitMinor: 200000,
+        balanceProjectionMinor: 0,
+        status: 'active',
+      },
+    ];
+
+    for (const dc of demoCustomers) {
+      const cRef = db.collection(`businesses/${bizRef.id}/customers`).doc();
+      tx.set(cRef, {
+        ...dc,
+        id: cRef.id,
+        businessId: bizRef.id,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
 
     return { business, membership };
   });

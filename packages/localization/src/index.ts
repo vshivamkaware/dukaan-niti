@@ -71,6 +71,27 @@ export interface TranslationDictionary {
   retryButton: string;
   comingSoonTitle: string;
   comingSoonBody: string;
+  searchProductsPlaceholder: string;
+  addProductButton: string;
+  adjustStockButton: string;
+  lowStockBadge: string;
+  inStockBadge: string;
+  purchaseCostLabel: string;
+  sellingPriceLabel: string;
+  currentStockLabel: string;
+  reorderPointLabel: string;
+  movementHistoryTitle: string;
+  csvImportTitle: string;
+  csvPreviewButton: string;
+  csvCommitButton: string;
+  customersTitle: string;
+  addCustomerButton: string;
+  searchCustomersPlaceholder: string;
+  creditLimitLabel: string;
+  balanceLabel: string;
+  consentGranted: string;
+  consentNotGranted: string;
+  confirmStockAdjustmentTitle: string;
   roles: Record<BusinessRole, string>;
 }
 
@@ -146,6 +167,27 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     comingSoonTitle: 'Module Ready in Next Phase',
     comingSoonBody:
       'Identity, shop setup, and staff roles are live. Inventory, POS/Khata, and AI Copilot unlock in the upcoming phases.',
+    searchProductsPlaceholder: 'Search product, alias, or barcode...',
+    addProductButton: '+ Add Product',
+    adjustStockButton: 'Adjust Stock',
+    lowStockBadge: 'Low Stock',
+    inStockBadge: 'In Stock',
+    purchaseCostLabel: 'Purchase Cost',
+    sellingPriceLabel: 'Selling Price',
+    currentStockLabel: 'Current Stock',
+    reorderPointLabel: 'Reorder Point',
+    movementHistoryTitle: 'Stock Movement History',
+    csvImportTitle: 'Import Products via CSV',
+    csvPreviewButton: 'Preview CSV Rows',
+    csvCommitButton: 'Confirm & Import Valid Rows',
+    customersTitle: 'Customers',
+    addCustomerButton: '+ Add Customer',
+    searchCustomersPlaceholder: 'Search customer name or phone...',
+    creditLimitLabel: 'Credit Limit',
+    balanceLabel: 'Outstanding Balance',
+    consentGranted: 'WhatsApp/SMS Opt-In',
+    consentNotGranted: 'No Messaging Consent',
+    confirmStockAdjustmentTitle: 'Review & Confirm Stock Adjustment',
     roles: {
       business_owner: 'Owner',
       business_admin: 'Admin',
@@ -223,6 +265,27 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     comingSoonTitle: 'पुढील टप्प्यात उपलब्ध',
     comingSoonBody:
       'लॉगिन, दुकान सेटअप आणि कर्मचारी अधिकार सुरू आहेत. मालसाठा, पीओएस आणि एआय पुढील टप्प्यात येतील.',
+    searchProductsPlaceholder: 'माल, मराठी नाव किंवा बारकोड शोधा...',
+    addProductButton: '+ नवीन माल जोडा',
+    adjustStockButton: 'स्टॉक बदला',
+    lowStockBadge: 'कमी स्टॉक',
+    inStockBadge: 'उपलब्ध',
+    purchaseCostLabel: 'खरेदी दर',
+    sellingPriceLabel: 'विक्री दर',
+    currentStockLabel: 'सध्याचा स्टॉक',
+    reorderPointLabel: 'किमान मर्यादा',
+    movementHistoryTitle: 'स्टॉक हालचाल इतिहास',
+    csvImportTitle: 'CSV मधून माल अपलोड करा',
+    csvPreviewButton: 'CSV तपासा (प्रिव्ह्यू)',
+    csvCommitButton: 'योग्य नोंदी जतन करा',
+    customersTitle: 'ग्राहक यादी',
+    addCustomerButton: '+ नवीन ग्राहक',
+    searchCustomersPlaceholder: 'ग्राहकाचे नाव किंवा फोन शोधा...',
+    creditLimitLabel: 'उधारी मर्यादा',
+    balanceLabel: 'येणे बाकी',
+    consentGranted: 'संदेश संमती दिली',
+    consentNotGranted: 'संमती नाही',
+    confirmStockAdjustmentTitle: 'स्टॉक बदल तपासा आणि मंजूर करा',
     roles: {
       business_owner: 'मालक',
       business_admin: 'अ‍ॅडमिन',
@@ -299,6 +362,27 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     retryButton: 'पुनः प्रयास करें',
     comingSoonTitle: 'अगले चरण में उपलब्ध',
     comingSoonBody: 'लॉगिन, दुकान सेटअप और स्टाफ भूमिकाएं सक्रिय हैं। स्टॉक, बिलिंग और एआई अगले चरणों में जुड़ेंगे।',
+    searchProductsPlaceholder: 'उत्पाद, नाम या बारकोड खोजें...',
+    addProductButton: '+ नया उत्पाद जोड़ें',
+    adjustStockButton: 'स्टॉक सुधारें',
+    lowStockBadge: 'कम स्टॉक',
+    inStockBadge: 'उपलब्ध',
+    purchaseCostLabel: 'खरीद मूल्य',
+    sellingPriceLabel: 'बिक्री मूल्य',
+    currentStockLabel: 'वर्तमान स्टॉक',
+    reorderPointLabel: 'न्यूनतम सीमा',
+    movementHistoryTitle: 'स्टॉक मूवमेंट इतिहास',
+    csvImportTitle: 'CSV से उत्पाद जोड़ें',
+    csvPreviewButton: 'CSV प्रीव्यू देखें',
+    csvCommitButton: 'सही पंक्तियाँ आयात करें',
+    customersTitle: 'ग्राहक',
+    addCustomerButton: '+ नया ग्राहक',
+    searchCustomersPlaceholder: 'ग्राहक का नाम या फ़ोन खोजें...',
+    creditLimitLabel: 'उधार सीमा',
+    balanceLabel: 'बकाया राशि',
+    consentGranted: 'मैसेज सहमति है',
+    consentNotGranted: 'सहमति नहीं',
+    confirmStockAdjustmentTitle: 'स्टॉक बदलाव जांचें और पुष्टि करें',
     roles: {
       business_owner: 'मालिक',
       business_admin: 'एडमिन',
@@ -377,6 +461,27 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     comingSoonTitle: 'Agle Phase mein Available',
     comingSoonBody:
       'Login, shop setup, aur staff roles live hain. Stock, POS/Khata, aur AI Copilot agle phases mein aayenge.',
+    searchProductsPlaceholder: 'Product, alias, ya barcode search karein...',
+    addProductButton: '+ Product Add karein',
+    adjustStockButton: 'Stock Adjust karein',
+    lowStockBadge: 'Low Stock',
+    inStockBadge: 'In Stock',
+    purchaseCostLabel: 'Khareed Rate',
+    sellingPriceLabel: 'Bikri Rate',
+    currentStockLabel: 'Current Stock',
+    reorderPointLabel: 'Reorder Point',
+    movementHistoryTitle: 'Stock Movement History',
+    csvImportTitle: 'CSV se Products Import karein',
+    csvPreviewButton: 'CSV Preview dekhein',
+    csvCommitButton: 'Valid Rows Import karein',
+    customersTitle: 'Customers',
+    addCustomerButton: '+ Customer Add karein',
+    searchCustomersPlaceholder: 'Customer naam ya phone search karein...',
+    creditLimitLabel: 'Credit Limit',
+    balanceLabel: 'Baki Balance',
+    consentGranted: 'Messaging Consent Hai',
+    consentNotGranted: 'Consent Nahi Hai',
+    confirmStockAdjustmentTitle: 'Stock Adjustment Review & Confirm',
     roles: {
       business_owner: 'Owner',
       business_admin: 'Admin',

@@ -15,3 +15,11 @@
 - Tenant-isolated Firestore security rules + Emulator E2E & rules test suite (`firebase/tests/phase1-e2e.test.ts`, `firebase/tests/rules.test.ts`).
 - Typed Firebase client & Emulator connector in `@dukaan-niti/api-client`.
 - Language-first Auth, Create/Join/Demo Onboarding, Dashboard KPI shell, Shop Profile, and Staff Management UIs in `apps/merchant-web` and `apps/merchant-mobile` (5-tab Expo Router layout).
+
+## [0.3.0-phase2] - 2026-12-05
+### Added
+- Inventory & Customer domain models, unit conversion/mismatch enforcement, CSV preview parser, and RBAC helpers in `@dukaan-niti/domain` and `@dukaan-niti/validation`.
+- Multilingual Phase 2 strings across `en`, `mr`, `hi`, `hinglish` in `@dukaan-niti/localization`.
+- Cloud Functions (`upsertProduct`, `adjustStock`, `listProducts`, `listProductMovements`, `importProductsCsv`, `upsertCustomer`, `listCustomers`), Firestore rules, and composite indexes (`firestore.indexes.json`).
+- Demo Pune kirana store seeding (4 sample products + 2 sample customers).
+- Inventory, Stock Adjustment review, Movement History, CSV Import preview (Web), and Customer CRM UIs in `apps/merchant-web` and `apps/merchant-mobile`.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import {
   INVITABLE_ROLES,
   SUPPORTED_LANGUAGES,
@@ -223,6 +224,10 @@ export default function MoreSettingsScreen() {
             ))}
           </View>
         )}
+
+        <Pressable onPress={() => router.push('/customers')} style={styles.secondaryButton}>
+          <Text style={styles.secondaryButtonText}>{dict.customersTitle}</Text>
+        </Pressable>
 
         <Pressable onPress={() => setShowOnboarding(true)} style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>
