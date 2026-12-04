@@ -1,10 +1,12 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { formatInr } from '@dukaan-niti/domain';
+import { formatInr, type BusinessNotification } from '@dukaan-niti/domain';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors, radii, spacing, touchTargets, typography } from '@dukaan-niti/ui-tokens';
 import { useMerchantSession } from '../../src/context/MerchantSessionContext';
+import { getMobileFirebase } from '../../src/lib/firebase';
 
 export default function HomeDashboardScreen() {
   const { language, context, loadingContext, refreshContext } = useMerchantSession();
@@ -12,6 +14,29 @@ export default function HomeDashboardScreen() {
   const business = context?.activeBusiness;
   const membership = context?.activeMembership;
   const summary = context?.dashboardSummary;
+  const [alerts, setAlerts] = useState<BusinessNotification[]>([]);
+
+  const loadAlerts = useCallback(async () => {
+    if (!business) return;
+    try {
+      const { api } = getMobileFirebase();
+      setAlerts(await api.listBusinessNotifications({ businessId: business.id, limit: 5 }));
+    } catch {
+      // Keep non-fatal home dashboard resilient offline
+    }
+  }, [business]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function run() {
+      await Promise.resolve();
+      if (!cancelled) await loadAlerts();
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAlerts]);
 
   if (!business || !membership) {
     return null;
@@ -67,8 +92,19 @@ export default function HomeDashboardScreen() {
         <Text style={styles.disclaimer}>{dict.profitDisclaimer}</Text>
 
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>{dict.alertsTitle}</Text>
-          <Text style={styles.emptyText}>{dict.alertsEmpty}</Text>
+          <Text style={styles.sectionTitle}>
+            {dict.alertsTitle} ({alerts.length})
+          </Text>
+          {alerts.length === 0 ? (
+            <Text style={styles.emptyText}>{dict.alertsEmpty}</Text>
+          ) : (
+            alerts.slice(0, 4).map((a) => (
+              <View key={a.id} style={{ marginBottom: 6 }}>
+                <Text style={{ fontWeight: '700', color: colors.textPrimary }}>{a.title}</Text>
+                <Text style={styles.emptyText}>{a.body}</Text>
+              </View>
+            ))
+          )}
         </View>
 
         <View style={styles.sectionCard}>

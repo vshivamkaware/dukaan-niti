@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { SUPPORTED_LANGUAGES, formatInr, type SupportedLanguage } from '@dukaan-niti/domain';
+import {
+  SUPPORTED_LANGUAGES,
+  formatInr,
+  type BusinessNotification,
+  type Sale,
+  type SupportedLanguage,
+} from '@dukaan-niti/domain';
 import type { BusinessContextPayload } from '@dukaan-niti/api-client';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
@@ -26,6 +32,8 @@ export default function MerchantHomePage() {
   const [context, setContext] = useState<BusinessContextPayload | null>(null);
   const [loadingContext, setLoadingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<BusinessNotification[]>([]);
+  const [recentSales, setRecentSales] = useState<Sale[]>([]);
   const [section, setSection] = useState<
     | 'overview'
     | 'copilot'
@@ -55,6 +63,17 @@ export default function MerchantHomePage() {
         setLanguage(data.userProfile.preferredLanguage);
       }
       setShowOnboarding(!data.activeBusiness);
+      if (data.activeBusiness) {
+        const [notifs, sales] = await Promise.all([
+          api.listBusinessNotifications({ businessId: data.activeBusiness.id, limit: 8 }),
+          api.listSales({ businessId: data.activeBusiness.id, limit: 6 }),
+        ]);
+        setNotifications(notifs);
+        setRecentSales(sales);
+      } else {
+        setNotifications([]);
+        setRecentSales([]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load shop workspace.');
     } finally {
@@ -370,19 +389,68 @@ export default function MerchantHomePage() {
                 className="rounded-2xl border p-5"
                 style={{ backgroundColor: colors.surface, borderColor: colors.border }}
               >
-                <h2 className="text-base font-bold">{dict.alertsTitle}</h2>
-                <p className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
-                  {dict.alertsEmpty}
-                </p>
+                <h2 className="text-base font-bold">
+                  {dict.alertsTitle} ({notifications.length})
+                </h2>
+                {notifications.length === 0 ? (
+                  <p className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
+                    {dict.alertsEmpty}
+                  </p>
+                ) : (
+                  <div className="mt-3 flex flex-col gap-2">
+                    {notifications.slice(0, 5).map((n) => (
+                      <div
+                        key={n.id}
+                        className="rounded-xl border p-3 text-sm"
+                        style={{
+                          borderColor: n.severity === 'danger' ? colors.danger : colors.border,
+                          backgroundColor: colors.surfaceSubtle,
+                        }}
+                      >
+                        <p className="font-semibold">{n.title}</p>
+                        <p className="text-xs" style={{ color: colors.textSecondary }}>
+                          {n.body}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
               <section
                 className="rounded-2xl border p-5"
                 style={{ backgroundColor: colors.surface, borderColor: colors.border }}
               >
-                <h2 className="text-base font-bold">{dict.recentActivityTitle}</h2>
-                <p className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
-                  {dict.recentActivityEmpty}
-                </p>
+                <h2 className="text-base font-bold">
+                  {dict.recentActivityTitle} ({recentSales.length})
+                </h2>
+                {recentSales.length === 0 ? (
+                  <p className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
+                    {dict.recentActivityEmpty}
+                  </p>
+                ) : (
+                  <div className="mt-3 flex flex-col gap-2">
+                    {recentSales.slice(0, 5).map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between rounded-xl border p-3 text-sm"
+                        style={{
+                          borderColor: colors.border,
+                          backgroundColor: colors.surfaceSubtle,
+                        }}
+                      >
+                        <div>
+                          <p className="font-semibold">
+                            {s.receiptNumber} · {s.customerName ?? 'Walk-in'}
+                          </p>
+                          <p className="text-xs" style={{ color: colors.textSecondary }}>
+                            {s.status.toUpperCase()} · {s.createdAt.slice(0, 10)}
+                          </p>
+                        </div>
+                        <span className="font-bold">{formatInr(s.grandTotalMinor)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             </div>
           </div>

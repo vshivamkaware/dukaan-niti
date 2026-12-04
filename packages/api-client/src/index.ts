@@ -5,7 +5,16 @@ import {
   type FirebaseApp,
   type FirebaseOptions,
 } from 'firebase/app';
-import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
+import {
+  connectAuthEmulator,
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  type Auth,
+  type Unsubscribe,
+  type User,
+} from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
 import {
   connectFunctionsEmulator,
@@ -16,6 +25,7 @@ import {
 import type {
   Business,
   BusinessMember,
+  BusinessNotification,
   CopilotAction,
   CopilotConversation,
   Customer,
@@ -26,8 +36,12 @@ import type {
   Invoice,
   LedgerEvent,
   MarketingCampaign,
+  PlatformAuditRecord,
+  PlatformRoleRecord,
+  PlatformTenantSummary,
   Product,
   PurchaseOrder,
+  PushTokenRegistration,
   Sale,
   StaffInvite,
   Supplier,
@@ -39,6 +53,9 @@ import type {
 import {
   AcceptStaffInviteInputSchema,
   AdjustStockInputSchema,
+  AdminListAuditLogsInputSchema,
+  AdminListTenantsInputSchema,
+  AdminUpdateTenantConfigInputSchema,
   BootstrapDemoBusinessInputSchema,
   CancelCopilotActionInputSchema,
   ConfirmCopilotActionInputSchema,
@@ -57,6 +74,7 @@ import {
   ListCustomersInputSchema,
   ListExpensesInputSchema,
   ListLedgerEventsInputSchema,
+  ListNotificationsInputSchema,
   ListProductMovementsInputSchema,
   ListProductsInputSchema,
   ListPurchaseOrdersInputSchema,
@@ -64,10 +82,12 @@ import {
   ListSupplierBillsInputSchema,
   ListSuppliersInputSchema,
   MarkCampaignRecipientSharedInputSchema,
+  MarkNotificationReadInputSchema,
   ProposeCopilotInputSchema,
   ReconcileCustomerBalanceInputSchema,
   RecordCustomerPaymentInputSchema,
   RecordSupplierPaymentInputSchema,
+  RegisterPushTokenInputSchema,
   ReverseSaleInputSchema,
   ReviseCopilotActionInputSchema,
   RevokeMemberInputSchema,
@@ -82,6 +102,9 @@ import {
   VoidExpenseInputSchema,
   type AcceptStaffInviteInput,
   type AdjustStockInput,
+  type AdminListAuditLogsInput,
+  type AdminListTenantsInput,
+  type AdminUpdateTenantConfigInput,
   type BootstrapDemoBusinessInput,
   type CancelCopilotActionInput,
   type ConfirmCopilotActionInput,
@@ -100,6 +123,7 @@ import {
   type ListCustomersInput,
   type ListExpensesInput,
   type ListLedgerEventsInput,
+  type ListNotificationsInput,
   type ListProductMovementsInput,
   type ListProductsInput,
   type ListPurchaseOrdersInput,
@@ -107,10 +131,12 @@ import {
   type ListSupplierBillsInput,
   type ListSuppliersInput,
   type MarkCampaignRecipientSharedInput,
+  type MarkNotificationReadInput,
   type ProposeCopilotInput,
   type ReconcileCustomerBalanceInput,
   type RecordCustomerPaymentInput,
   type RecordSupplierPaymentInput,
+  type RegisterPushTokenInput,
   type ReverseSaleInput,
   type ReviseCopilotActionInput,
   type RevokeMemberInput,
@@ -211,6 +237,18 @@ export function getFirebaseClient(env: FirebaseClientEnv): FirebaseClientService
 export function createIdempotencyKey(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
   return `${prefix}_${Date.now()}_${rand}`;
+}
+
+export function subscribeAuthState(auth: Auth, listener: (user: User | null) => void): Unsubscribe {
+  return onAuthStateChanged(auth, listener);
+}
+
+export async function signInWithEmail(auth: Auth, email: string, password: string) {
+  return signInWithEmailAndPassword(auth, email, password);
+}
+
+export async function signOutClient(auth: Auth): Promise<void> {
+  return signOut(auth);
 }
 
 export function createMerchantApiClient(functions: Functions) {
@@ -632,6 +670,81 @@ export function createMerchantApiClient(functions: Functions) {
       const fn = httpsCallable<ListCampaignDraftsInput, MarketingCampaign[]>(
         functions,
         'listCampaignDrafts',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async registerPushToken(input: RegisterPushTokenInput): Promise<PushTokenRegistration> {
+      const payload = RegisterPushTokenInputSchema.parse(input);
+      const fn = httpsCallable<RegisterPushTokenInput, PushTokenRegistration>(
+        functions,
+        'registerPushToken',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async listBusinessNotifications(
+      input: ListNotificationsInput,
+    ): Promise<BusinessNotification[]> {
+      const payload = ListNotificationsInputSchema.parse(input);
+      const fn = httpsCallable<ListNotificationsInput, BusinessNotification[]>(
+        functions,
+        'listBusinessNotifications',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async markNotificationRead(
+      input: MarkNotificationReadInput,
+    ): Promise<{ id: string; read: boolean }> {
+      const payload = MarkNotificationReadInputSchema.parse(input);
+      const fn = httpsCallable<MarkNotificationReadInput, { id: string; read: boolean }>(
+        functions,
+        'markNotificationRead',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async getPlatformOperatorContext(): Promise<{ operator: PlatformRoleRecord }> {
+      const fn = httpsCallable<Record<string, never>, { operator: PlatformRoleRecord }>(
+        functions,
+        'getPlatformOperatorContext',
+      );
+      const res = await fn({});
+      return res.data;
+    },
+
+    async adminListTenants(input: AdminListTenantsInput): Promise<PlatformTenantSummary[]> {
+      const payload = AdminListTenantsInputSchema.parse(input);
+      const fn = httpsCallable<AdminListTenantsInput, PlatformTenantSummary[]>(
+        functions,
+        'adminListTenants',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async adminUpdateTenantConfig(
+      input: AdminUpdateTenantConfigInput,
+    ): Promise<PlatformTenantSummary> {
+      const payload = AdminUpdateTenantConfigInputSchema.parse(input);
+      const fn = httpsCallable<AdminUpdateTenantConfigInput, PlatformTenantSummary>(
+        functions,
+        'adminUpdateTenantConfig',
+      );
+      const res = await fn(payload);
+      return res.data;
+    },
+
+    async adminListAuditLogs(input: AdminListAuditLogsInput): Promise<PlatformAuditRecord[]> {
+      const payload = AdminListAuditLogsInputSchema.parse(input);
+      const fn = httpsCallable<AdminListAuditLogsInput, PlatformAuditRecord[]>(
+        functions,
+        'adminListAuditLogs',
       );
       const res = await fn(payload);
       return res.data;

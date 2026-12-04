@@ -56,3 +56,9 @@
 - Consent-aware, frequency-capped Marketing Studio domain helpers and validation schemas (`@dukaan-niti/domain`, `@dukaan-niti/validation`).
 - Draft-only Cloud Functions (`createCampaignDraft`, `markCampaignRecipientShared`, `listCampaignDrafts`) with opt-out filtering, 48h default cooldown, RBAC, and audit logging.
 - Web `MarketingStudioView` and Mobile `app/marketing.tsx` with manual WhatsApp prefilled draft links.
+
+## [0.9.0-phase8] - 2026-12-05
+### Added
+- Notification registration (`registerPushToken`) and live low-stock / Margin Guard / khata alerts (`listBusinessNotifications`, `markNotificationRead`) surfaced on Merchant Web overview & Mobile home dashboard.
+- Role-guarded Platform Admin Cloud Functions (`getPlatformOperatorContext`, `adminListTenants`, `adminUpdateTenantConfig`, `adminListAuditLogs`) and standalone `apps/platform-admin` Operations Console UI with tenant quota/suspension management and audit log feed.
+- End-to-end verification across `phase8-e2e.test.ts` (including Copilot quota exhaustion), `expo-doctor` `20/20`, and `docs/RELEASE_READINESS.md`.

@@ -114,3 +114,4 @@ export * from './procurement.js';
 export * from './copilot.js';
 export * from './finance.js';
 export * from './marketing.js';
+export * from './platform.js';

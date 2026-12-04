@@ -29,6 +29,11 @@ service cloud.firestore {
         allow read: if isSignedIn() && request.auth.uid == uid;
         allow write: if false;
       }
+
+      match /pushTokens/{tokenId} {
+        allow read: if isSignedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
     }
 
     match /businesses/{businessId} {
@@ -131,6 +136,19 @@ service cloud.firestore {
         allow read: if hasAnyRole(businessId, ['business_owner', 'business_admin', 'manager']);
         allow write: if false;
       }
+
+      match /notifications/{notificationId} {
+        allow read: if isActiveMember(businessId);
+        allow write: if false;
+      }
+    }
+
+    match /platformRoles/{uid} {
+      allow read, write: if false;
+    }
+
+    match /platformAuditLogs/{logId} {
+      allow read, write: if false;
     }
 
     // Default deny for inviteCodes, idempotency, and all unspecified collections

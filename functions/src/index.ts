@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
+import * as platformAdminService from './admin/platformAdminService.js';
 import * as copilotService from './ai/copilotService.js';
 import * as billScannerService from './bill-scanner/billScannerService.js';
 import * as businessService from './businesses/businessService.js';
@@ -12,6 +13,7 @@ import * as ledgerService from './ledger/ledgerService.js';
 import { requireAuthActor } from './lib/auth.js';
 import { toHttpsError } from './lib/errors.js';
 import * as marketingService from './marketing/marketingService.js';
+import * as notificationService from './notifications/notificationService.js';
 import * as reportsService from './reports/reportsService.js';
 import * as salesService from './sales/salesService.js';
 import * as suppliersService from './suppliers/suppliersService.js';
@@ -230,4 +232,32 @@ export const markCampaignRecipientShared = wrapAuthedCallable((actor, data) =>
 
 export const listCampaignDrafts = wrapAuthedCallable((actor, data) =>
   marketingService.listCampaignDrafts(db, actor, data),
+);
+
+export const registerPushToken = wrapAuthedCallable((actor, data) =>
+  notificationService.registerPushToken(db, actor, data),
+);
+
+export const listBusinessNotifications = wrapAuthedCallable((actor, data) =>
+  notificationService.listBusinessNotifications(db, actor, data),
+);
+
+export const markNotificationRead = wrapAuthedCallable((actor, data) =>
+  notificationService.markNotificationRead(db, actor, data),
+);
+
+export const getPlatformOperatorContext = wrapAuthedCallable((actor) =>
+  platformAdminService.getPlatformOperatorContext(db, actor),
+);
+
+export const adminListTenants = wrapAuthedCallable((actor, data) =>
+  platformAdminService.adminListTenants(db, actor, data),
+);
+
+export const adminUpdateTenantConfig = wrapAuthedCallable((actor, data) =>
+  platformAdminService.adminUpdateTenantConfig(db, actor, data),
+);
+
+export const adminListAuditLogs = wrapAuthedCallable((actor, data) =>
+  platformAdminService.adminListAuditLogs(db, actor, data),
 );

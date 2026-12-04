@@ -14,6 +14,6 @@ Status key: `Not Started` | `In Progress` | `Implemented` | `Testing` | `Verifie
 | Phase 5 — AI Copilot & Voice-to-Ledger | Multilingual text/voice, allowlisted tools, preview/confirm/cancel, audit, quotas, fallback | Verified | 56 unit tests + 11 Emulator E2E/rules tests passed |
 | Phase 6 — Suppliers, Expenses & Financial Reports | Suppliers, POs, payables, expenses, date-range P&L/cash-flow reports, CSV/PDF exports | Verified | 59 unit tests + 12 Emulator E2E/rules tests passed |
 | Phase 7 — Merchant Growth (Marketing Studio) | Consent-aware segments, local-language promo/reminder drafts, WhatsApp prefilled draft, frequency caps | Verified | 62 unit tests + 13 Emulator E2E/rules tests passed |
-| Phase 8 — Pilot Hardening & Release Prep | Notifications, web dashboard polish, admin console, offline sync hardening, security audit, release prep | In Progress | Planning vertical slice |
+| Phase 8 — Pilot Hardening & Release Prep | Notifications, web dashboard polish, admin console, offline sync hardening, security audit, release prep | Verified | 62 unit tests + 14 Emulator E2E/rules tests + expo-doctor 20/20 passed |
 | Phase 9 — Customer Marketplace | Separate customer app, store discovery, catalogue, cart, pickup/scheduled delivery | Blocked | Requires Phase 1–8 merchant foundation + separate approval |
 | Phase 10 — Retail Network | Supplier marketplace, quotes, group buying, stock transfers, ONDC feasibility | Blocked | Requires Phase 9 + legal/ONDC participant onboarding |

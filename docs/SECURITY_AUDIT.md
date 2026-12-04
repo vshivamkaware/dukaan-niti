@@ -32,3 +32,8 @@
 
 ## Phase 7 — Merchant Growth (Marketing Studio) (Verified 2026-12-05)
 - **Consent & anti-spam controls:** `createCampaignDraft` and `markCampaignRecipientShared` reject `cashier`/`inventory_staff` (`403`), enforce `communicationConsent === true`, enforce per-customer frequency-cap cooldowns inside Firestore transactions, and strictly generate manual share drafts without automated outbound messaging. `marketingCampaigns` rules restrict client reads to `owner|admin|manager` and deny all direct writes.
+
+## Phase 8 — Platform Admin, Notifications & Release Hardening (Verified 2026-12-05)
+- **Platform Operator Isolation & Fail-Closed Admin Console:** `platformRoles/{uid}` and `platformAuditLogs/{logId}` deny all direct client reads and writes in `firestore.rules`. Platform callables verify `requirePlatformRole(...)` server-side (`support_agent` can inspect tenant metadata/logs only and receives `403` on quota/suspension updates; regular merchants receive `403` on all admin endpoints). `apps/platform-admin` is a standalone Next.js origin (`:3001`) with a distinct header/theme and fail-closed unauthorized banner.
+- **Notifications & Quota Hardening:** `pushTokens` and `notifications` deny direct client writes in Firestore rules; `adminUpdateTenantConfig` quota updates take effect immediately in transactional Copilot daily quota enforcement (`RESOURCE_EXHAUSTED`).
+- **Scope Boundary:** No production credentials, live Gemini API calls, or production Firebase deployments exist in the codebase or repository history.

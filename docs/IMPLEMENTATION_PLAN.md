@@ -1,24 +1,26 @@
-# Implementation Plan — Phase 7: Merchant Growth (Marketing Studio)
+# Implementation Plan — Phase 8: Pilot Hardening, Notifications, Platform Admin Console & Release Readiness
 
 ## Goal
-Implement a strictly draft-only, consent-aware Marketing Studio across `@dukaan-niti/domain`, `@dukaan-niti/validation`, Cloud Functions (`marketingService`), Firestore rules, Merchant Web (`MarketingStudioView`), and Merchant Mobile (`app/marketing.tsx`), featuring customer segmentation, Marathi/Hindi/Hinglish/English message copy generation, explicit opt-out filtering, frequency-cap cooldown enforcement, `wa.me` prefilled draft handoff URLs, and full audit logging.
+Harden Dukaan-Niti for Pune Kirana pilot readiness across notification token registration and alert feeds, live merchant web & mobile dashboard alerts/activity, a strictly separated role-guarded `apps/platform-admin` operations console, Firestore rule protection for platform roles and notifications, Copilot quota exhaustion E2E coverage, `expo-doctor` Android readiness, and full security/test/release documentation.
 
 ## Included scope
 1. **Domain & Validation (`@dukaan-niti/domain`, `@dukaan-niti/validation`):**
-   - `CampaignGoal`, `MarketingCampaign`, `CampaignRecipientDraft`.
-   - `filterEligibleCampaignRecipients(...)`: strictly excludes customers without `communicationConsent === true` and customers within the frequency-cap cooldown window.
-   - `buildLocalizedCampaignMessage(...)` in Marathi, Hindi, Hinglish, and English + `buildWhatsAppShareUrl(phoneE164, text)`.
-   - Zod schemas for `createCampaignDraft`, `markRecipientShared`, `listCampaignDrafts`.
-2. **Cloud Functions (`functions/src/marketing/marketingService.ts`):**
-   - `createCampaignDraft`, `markRecipientShared`, `listCampaignDrafts` guarded to `business_owner|business_admin|manager`.
-   - Re-validates customer opt-in consent & frequency cap at handoff time and writes immutable `auditLogs` (never sends external WhatsApp/SMS automatically).
-3. **Firestore Rules & UI:**
-   - `marketingCampaigns/{campaignId}` read-only for `owner|admin|manager`; direct client writes denied.
-   - Web `MarketingStudioView` & Mobile `app/marketing.tsx` with copy-to-clipboard / manual WhatsApp draft open buttons.
+   - `BusinessNotification`, `PushTokenRegistration`, `PlatformTenantSummary`, `PlatformAuditRecord`, `PlatformRoleRecord`.
+   - Strict Zod schemas for notifications, push tokens, and platform-admin tenant/quota/audit operations.
+2. **Cloud Functions (`functions/src/notifications/`, `functions/src/admin/`):**
+   - `registerPushToken`, `listBusinessNotifications` (combines persisted + real-time low-stock & receivable alerts), `markNotificationRead`.
+   - `requirePlatformRole(db, uid, allowedRoles)` checking `platformRoles/{uid}` with default-deny.
+   - `getPlatformOperatorContext`, `adminListTenants`, `adminUpdateTenantConfig` (quota & suspend/resume restricted to `platform_owner|platform_admin`), `adminListAuditLogs`.
+3. **Firestore Rules & Client Polish:**
+   - Deny direct client reads/writes on `platformRoles` and `platformAuditLogs`; active-member read-only on `notifications`; own-user read-only on `pushTokens`.
+   - Separate `apps/platform-admin` operations console UI (`adminHeader` theme, sign-in, tenant table, quota/status management, audit feed).
+   - Live alerts & recent sales activity feed on `apps/merchant-web` overview and `apps/merchant-mobile` home tab.
+4. **Hardening Verification (`phase8-e2e.test.ts` + Security/Test Audit):**
+   - Verify merchant blocked (403) on admin endpoints, `support_agent` blocked (403) on `adminUpdateTenantConfig`, `platform_owner` quota update + Phase 5 Copilot quota exhaustion (`resource-exhausted`), notification token registration, and `expo-doctor` `20/20`.
 
 ## Acceptance criteria (Verified 2026-12-05)
-- [x] Unconsented (`communicationConsent === false`) customers are excluded from every campaign segment and rejected if explicitly targeted.
-- [x] Frequency cap blocks repeated campaign handoff to the same customer inside the cooldown window.
-- [x] Campaigns are strictly draft-only (never auto-sent) with localized Marathi/Hindi/Hinglish/English drafts and `wa.me` links.
-- [x] `cashier` role is rejected with 403 on `createCampaignDraft` and blocked from reading `marketingCampaigns`.
-- [x] Direct client writes to `marketingCampaigns` are denied by Firestore rules.
+- [x] Merchants receive `403` on all platform-admin functions and `support_agent` receives `403` on `adminUpdateTenantConfig`.
+- [x] `platform_owner` can configure tenant `dailyAiQuota` and Copilot enforces that limit deterministically with `resource-exhausted`.
+- [x] Push token registration & notification alert queries succeed under tenant isolation.
+- [x] `platformRoles`, `platformAuditLogs`, `notifications`, and `pushTokens` deny client writes in Firestore rules.
+- [x] `expo-doctor` (`20/20`), `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm emulators:test` all pass with zero failures.
