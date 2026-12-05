@@ -17,9 +17,15 @@ interface OnboardingViewProps {
   language: SupportedLanguage;
   onCompleted: (businessId: string) => Promise<void>;
   onCancel?: () => void;
+  onSignOut?: () => Promise<void>;
 }
 
-export function OnboardingView({ language, onCompleted, onCancel }: OnboardingViewProps) {
+export function OnboardingView({
+  language,
+  onCompleted,
+  onCancel,
+  onSignOut,
+}: OnboardingViewProps) {
   const dict = getDictionary(language);
   const [tab, setTab] = useState<'create' | 'join' | 'demo'>('create');
   const [name, setName] = useState('');
@@ -103,16 +109,28 @@ export function OnboardingView({ language, onCompleted, onCancel }: OnboardingVi
             {dict.onboardingSubtitle}
           </p>
         </div>
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="min-h-11 rounded-xl border px-4 text-sm font-semibold"
-            style={{ borderColor: colors.border, backgroundColor: colors.surface }}
-          >
-            Back
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="min-h-11 rounded-xl border px-4 text-sm font-semibold"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface }}
+            >
+              Back
+            </button>
+          )}
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              className="min-h-11 rounded-xl border px-4 text-sm font-semibold"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface }}
+            >
+              {dict.signOutButton}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">

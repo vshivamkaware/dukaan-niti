@@ -2,12 +2,13 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
   Bell,
   BookOpen,
   Bot,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -23,11 +24,18 @@ import { SUPPORTED_LANGUAGES } from '@dukaan-niti/domain';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
 import { useMerchantSession } from '../context/MerchantSessionContext';
+import {
+  createUserWithEmail,
+  formatUserFriendlyError,
+  signInWithEmail,
+} from '@dukaan-niti/api-client';
 import { AuthView } from './AuthView';
+import { LandingPage } from './LandingPage';
 import { OnboardingView } from './OnboardingView';
 
 export function MerchantAppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/';
+  const router = useRouter();
   const {
     firebaseUser,
     authReady,
@@ -51,6 +59,39 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
   const dict = getDictionary(language);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
+  const [showAuthScreen, setShowAuthScreen] = useState(false);
+  const [landingDemoBusy, setLandingDemoBusy] = useState(false);
+  const [landingError, setLandingError] = useState<string | null>(null);
+  const isEmulatorMode = process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR !== 'false';
+
+  async function handleLandingDemoLaunch() {
+    setLandingError(null);
+    setLandingDemoBusy(true);
+    try {
+      const { getWebFirebase } = await import('../lib/firebase');
+      const { auth, api } = getWebFirebase();
+      const demoEmail = 'demo.merchant@dukaan.local';
+      const demoPass = 'DemoPass123!';
+      try {
+        await signInWithEmail(auth, demoEmail, demoPass);
+      } catch {
+        const cred = await createUserWithEmail(auth, demoEmail, demoPass);
+        await api.upsertUserProfile({
+          displayName: 'Pune Kirana Demo Owner',
+          preferredLanguage: language,
+        });
+        await api.bootstrapDemoBusiness({
+          preferredLanguage: language,
+          idempotencyKey: `web_quick_demo_${cred.user.uid}`,
+        });
+      }
+      await loadContext();
+    } catch (err) {
+      setLandingError(formatUserFriendlyError(err));
+    } finally {
+      setLandingDemoBusy(false);
+    }
+  }
 
   if (!authReady) {
     return (
@@ -70,14 +111,43 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
   }
 
   if (!firebaseUser) {
+    if ((pathname === '/' || pathname === '/guide') && !showAuthScreen) {
+      return (
+        <LandingPage
+          language={language}
+          onChangeLanguage={setLanguage}
+          isAuthenticated={false}
+          isEmulatorMode={isEmulatorMode}
+          busy={landingDemoBusy}
+          error={landingError}
+          onOpenAuth={() => setShowAuthScreen(true)}
+          onLaunchDemo={handleLandingDemoLaunch}
+        />
+      );
+    }
     return (
-      <AuthView
-        language={language}
-        onChangeLanguage={setLanguage}
-        onAuthenticated={async () => {
-          await loadContext();
-        }}
-      />
+      <div>
+        {(pathname === '/' || pathname === '/guide') && (
+          <div className="mx-auto max-w-lg px-4 pt-6">
+            <button
+              type="button"
+              onClick={() => setShowAuthScreen(false)}
+              className="text-xs font-semibold"
+              style={{ color: colors.brandPrimary }}
+            >
+              ← Back to Landing Page & Guide
+            </button>
+          </div>
+        )}
+        <AuthView
+          language={language}
+          onChangeLanguage={setLanguage}
+          onAuthenticated={async () => {
+            setShowAuthScreen(false);
+            await loadContext();
+          }}
+        />
+      </div>
     );
   }
 
@@ -98,11 +168,30 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  if (pathname === '/guide') {
+    return (
+      <LandingPage
+        language={language}
+        onChangeLanguage={setLanguage}
+        isAuthenticated={Boolean(firebaseUser)}
+        isEmulatorMode={isEmulatorMode}
+        busy={landingDemoBusy}
+        error={landingError}
+        onOpenAuth={() => {
+          setShowAuthScreen(true);
+          router.push('/');
+        }}
+        onLaunchDemo={handleLandingDemoLaunch}
+      />
+    );
+  }
+
   if (!activeBusiness || !activeMembership || addingShop) {
     return (
       <OnboardingView
         language={language}
         onCancel={activeBusiness ? () => setAddingShop(false) : undefined}
+        onSignOut={signOut}
         onCompleted={async (bizId) => {
           setAddingShop(false);
           await loadContext(bizId);
@@ -133,6 +222,7 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
       icon: <Megaphone className="h-4 w-4 shrink-0" />,
     },
     { href: '/settings', label: dict.navMore, icon: <Settings className="h-4 w-4 shrink-0" /> },
+    { href: '/guide', label: 'How to Use', icon: <HelpCircle className="h-4 w-4 shrink-0" /> },
   ];
 
   const isRouteActive = (href: string) =>

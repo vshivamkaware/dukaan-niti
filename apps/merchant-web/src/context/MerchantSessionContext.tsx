@@ -131,7 +131,23 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
           setNotifications([]);
         }
       } catch (err) {
-        setError(formatUserFriendlyError(err));
+        const msg = formatUserFriendlyError(err);
+        const raw = err instanceof Error ? err.message.toLowerCase() : '';
+        if (
+          raw.includes('unauthenticated') ||
+          raw.includes('invalid_refresh_token') ||
+          raw.includes('auth/user-token-expired') ||
+          msg.toLowerCase().includes('sign in again')
+        ) {
+          const { auth } = getWebFirebase();
+          await signOutClient(auth).catch(() => undefined);
+          setFirebaseUser(null);
+          setContext(null);
+          setActiveBusinessId(undefined);
+          setError(null);
+        } else {
+          setError(msg);
+        }
       } finally {
         setLoadingContext(false);
       }
