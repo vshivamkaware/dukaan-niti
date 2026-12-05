@@ -5,7 +5,8 @@ node_modules
 **/.next
 **/.expo
 **/dist
-**/lib
+packages/*/lib
+functions/lib
 firebase-debug.log*
 .turbo
 docs/artifacts
