@@ -188,7 +188,11 @@ export function createMedusaLocalHttpServer(pool: Pool) {
 async function main() {
   for (const candidate of [resolve(process.cwd(), '../../.env'), resolve(process.cwd(), '.env')]) {
     if (existsSync(candidate) && typeof process.loadEnvFile === 'function') {
-      process.loadEnvFile(candidate);
+      try {
+        process.loadEnvFile(candidate);
+      } catch {
+        // Ignore .env load failures when env vars are already set.
+      }
       break;
     }
   }

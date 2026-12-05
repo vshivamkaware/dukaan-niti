@@ -235,14 +235,31 @@ export function LandingPage({
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="min-h-10 rounded-xl px-4 text-xs font-bold"
-                style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
-              >
-                {dict.signInButton}
-              </button>
+              <div className="flex items-center gap-2">
+                {onLaunchDemo && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onLaunchDemo()}
+                    className="min-h-10 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
+                    style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
+                  >
+                    {busy ? dict.loadingLabel : 'Try Live Demo (No Login)'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="min-h-10 rounded-xl border px-4 text-xs font-bold"
+                  style={{
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface,
+                    color: colors.textPrimary,
+                  }}
+                >
+                  {dict.signInButton}
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -298,30 +315,30 @@ export function LandingPage({
                 </Link>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={onOpenAuth}
-                    className="flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold"
-                    style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
-                  >
-                    {dict.signInButton} / {dict.createShopTab}
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  {isEmulatorMode && onLaunchDemo && (
+                  {onLaunchDemo && (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void onLaunchDemo()}
-                      className="min-h-11 rounded-xl border px-5 text-sm font-bold disabled:opacity-60"
-                      style={{
-                        borderColor: colors.brandPrimary,
-                        backgroundColor: colors.brandSoft,
-                        color: colors.brandPrimary,
-                      }}
+                      className="flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold disabled:opacity-60"
+                      style={{ backgroundColor: colors.brandPrimary, color: colors.textOnBrand }}
                     >
-                      {busy ? dict.loadingLabel : dict.launchDemoButton}
+                      {busy ? dict.loadingLabel : 'Try Live Demo (No Login Required)'}
+                      <ArrowRight className="h-4 w-4" />
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={onOpenAuth}
+                    className="flex min-h-11 items-center gap-2 rounded-xl border px-5 text-sm font-bold"
+                    style={{
+                      borderColor: colors.brandPrimary,
+                      backgroundColor: colors.brandSoft,
+                      color: colors.brandPrimary,
+                    }}
+                  >
+                    {dict.signInButton} / {dict.createShopTab}
+                  </button>
                 </>
               )}
               <a

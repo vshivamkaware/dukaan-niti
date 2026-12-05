@@ -27,7 +27,7 @@ import type {
 } from '@dukaan-niti/domain';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
-import { getAdminFirebase, getAdminMedusaClient } from '../lib/firebase';
+import { getAdminFirebase, getAdminFirebaseSafe, getAdminMedusaClient } from '../lib/firebase';
 
 const SUBSCRIPTION_PLANS = [
   { id: 'starter_kirana', label: 'Starter Kirana (Free)' },
@@ -97,8 +97,15 @@ function AdminConsoleInner() {
   }, []);
 
   useEffect(() => {
-    const { auth } = getAdminFirebase();
-    const unsub = subscribeAuthState(auth, (user) => {
+    const firebase = getAdminFirebaseSafe();
+    if (!firebase) {
+      queueMicrotask(() => {
+        setAuthReady(true);
+        setError('Firebase client configuration is not set for this deployment.');
+      });
+      return;
+    }
+    const unsub = subscribeAuthState(firebase.auth, (user) => {
       setSignedInUid(user?.uid ?? null);
       setSignedInEmail(user?.email ?? null);
       setAuthReady(true);

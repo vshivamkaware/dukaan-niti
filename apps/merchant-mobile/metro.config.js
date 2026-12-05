@@ -4,7 +4,11 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const rootEnvPath = resolve(__dirname, '../../.env');
 if (existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
-  process.loadEnvFile(rootEnvPath);
+  try {
+    process.loadEnvFile(rootEnvPath);
+  } catch {
+    // Ignore malformed or restricted .env files.
+  }
 }
 
 const config = getDefaultConfig(__dirname);

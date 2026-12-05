@@ -25,10 +25,16 @@ import type {
   SupportedLanguage,
 } from '@dukaan-niti/domain';
 import type { User } from 'firebase/auth';
-import { getWebFirebase } from '../lib/firebase';
+import {
+  isSandboxModeActive,
+  resetDemoSandboxApiClient,
+  setSandboxModeActive,
+} from '../lib/demoSandbox';
+import { getWebFirebase, getWebFirebaseSafe } from '../lib/firebase';
 
 interface MerchantSessionContextValue {
   firebaseUser: User | null;
+  sandboxMode: boolean;
   authReady: boolean;
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
@@ -46,6 +52,8 @@ interface MerchantSessionContextValue {
   setAddingShop: (v: boolean) => void;
   loadContext: (preferredBusinessId?: string) => Promise<void>;
   markNotificationRead: (notificationId: string) => Promise<void>;
+  enterSandboxDemo: () => Promise<void>;
+  exitSandboxDemo: () => void;
   signOut: () => Promise<void>;
 }
 
@@ -67,6 +75,7 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
   );
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [sandboxMode, setSandboxMode] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [language, setLanguageState] = useState<SupportedLanguage>('en');
   const [context, setContext] = useState<BusinessContextPayload | null>(null);
@@ -161,8 +170,28 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
   }, [loadContext]);
 
   useEffect(() => {
-    const { auth } = getWebFirebase();
-    return subscribeAuthState(auth, (user) => {
+    const hasDemoParam =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('demo') === '1';
+    if (isSandboxModeActive() || hasDemoParam) {
+      setSandboxModeActive(true);
+      queueMicrotask(() => {
+        setSandboxMode(true);
+        setAuthReady(true);
+        void loadContextRef.current();
+      });
+      return;
+    }
+
+    const firebase = getWebFirebaseSafe();
+    if (!firebase) {
+      queueMicrotask(() => {
+        setAuthReady(true);
+      });
+      return;
+    }
+
+    return subscribeAuthState(firebase.auth, (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
       if (user) {
@@ -175,6 +204,24 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
         setError(null);
       }
     });
+  }, []);
+
+  const enterSandboxDemo = useCallback(async () => {
+    setSandboxModeActive(true);
+    setSandboxMode(true);
+    setAuthReady(true);
+    await loadContextRef.current();
+  }, []);
+
+  const exitSandboxDemo = useCallback(() => {
+    setSandboxModeActive(false);
+    resetDemoSandboxApiClient();
+    setSandboxMode(false);
+    setContext(null);
+    setActiveBusinessId(undefined);
+    setRecentSales([]);
+    setNotifications([]);
+    setError(null);
   }, []);
 
   const markNotificationRead = useCallback(
@@ -195,15 +242,22 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    const { auth } = getWebFirebase();
-    await signOutClient(auth);
-  }, []);
+    if (sandboxMode) {
+      exitSandboxDemo();
+      return;
+    }
+    const firebase = getWebFirebaseSafe();
+    if (firebase) {
+      await signOutClient(firebase.auth);
+    }
+  }, [exitSandboxDemo, sandboxMode]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
   const value = useMemo<MerchantSessionContextValue>(
     () => ({
       firebaseUser,
+      sandboxMode,
       authReady,
       language,
       setLanguage,
@@ -221,10 +275,13 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
       setAddingShop,
       loadContext,
       markNotificationRead,
+      enterSandboxDemo,
+      exitSandboxDemo,
       signOut,
     }),
     [
       firebaseUser,
+      sandboxMode,
       authReady,
       language,
       setLanguage,
@@ -238,6 +295,8 @@ export function MerchantProviders({ children }: { children: ReactNode }) {
       addingShop,
       loadContext,
       markNotificationRead,
+      enterSandboxDemo,
+      exitSandboxDemo,
       signOut,
     ],
   );

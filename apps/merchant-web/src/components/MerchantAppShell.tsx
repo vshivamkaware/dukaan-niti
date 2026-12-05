@@ -24,11 +24,7 @@ import { SUPPORTED_LANGUAGES } from '@dukaan-niti/domain';
 import { getDictionary } from '@dukaan-niti/localization';
 import { colors } from '@dukaan-niti/ui-tokens';
 import { useMerchantSession } from '../context/MerchantSessionContext';
-import {
-  createUserWithEmail,
-  formatUserFriendlyError,
-  signInWithEmail,
-} from '@dukaan-niti/api-client';
+import { formatUserFriendlyError } from '@dukaan-niti/api-client';
 import { AuthView } from './AuthView';
 import { LandingPage } from './LandingPage';
 import { OnboardingView } from './OnboardingView';
@@ -38,6 +34,7 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const {
     firebaseUser,
+    sandboxMode,
     authReady,
     language,
     setLanguage,
@@ -53,6 +50,7 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
     setAddingShop,
     loadContext,
     markNotificationRead,
+    enterSandboxDemo,
     signOut,
   } = useMerchantSession();
 
@@ -68,24 +66,7 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
     setLandingError(null);
     setLandingDemoBusy(true);
     try {
-      const { getWebFirebase } = await import('../lib/firebase');
-      const { auth, api } = getWebFirebase();
-      const demoEmail = 'demo.merchant@dukaan.local';
-      const demoPass = 'DemoPass123!';
-      try {
-        await signInWithEmail(auth, demoEmail, demoPass);
-      } catch {
-        const cred = await createUserWithEmail(auth, demoEmail, demoPass);
-        await api.upsertUserProfile({
-          displayName: 'Pune Kirana Demo Owner',
-          preferredLanguage: language,
-        });
-        await api.bootstrapDemoBusiness({
-          preferredLanguage: language,
-          idempotencyKey: `web_quick_demo_${cred.user.uid}`,
-        });
-      }
-      await loadContext();
+      await enterSandboxDemo();
     } catch (err) {
       setLandingError(formatUserFriendlyError(err));
     } finally {
@@ -110,7 +91,7 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!firebaseUser) {
+  if (!firebaseUser && !sandboxMode) {
     if ((pathname === '/' || pathname === '/guide') && !showAuthScreen) {
       return (
         <LandingPage
@@ -127,8 +108,8 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
     }
     return (
       <div>
-        {(pathname === '/' || pathname === '/guide') && (
-          <div className="mx-auto max-w-lg px-4 pt-6">
+        <div className="mx-auto flex max-w-lg flex-wrap items-center justify-between gap-2 px-4 pt-6">
+          {(pathname === '/' || pathname === '/guide') && (
             <button
               type="button"
               onClick={() => setShowAuthScreen(false)}
@@ -137,8 +118,16 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
             >
               ← Back to Landing Page & Guide
             </button>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            onClick={() => void handleLandingDemoLaunch()}
+            className="ml-auto rounded-xl px-3.5 py-2 text-xs font-bold"
+            style={{ backgroundColor: colors.brandSoft, color: colors.brandPrimary }}
+          >
+            Try Live Demo (No Login Required)
+          </button>
+        </div>
         <AuthView
           language={language}
           onChangeLanguage={setLanguage}
@@ -173,7 +162,7 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
       <LandingPage
         language={language}
         onChangeLanguage={setLanguage}
-        isAuthenticated={Boolean(firebaseUser)}
+        isAuthenticated={Boolean(firebaseUser || sandboxMode)}
         isEmulatorMode={isEmulatorMode}
         busy={landingDemoBusy}
         error={landingError}
@@ -319,7 +308,9 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
           className="mb-10 mt-2 shrink-0 rounded-xl border p-2.5"
           style={{ borderColor: colors.border, backgroundColor: colors.surfaceSubtle }}
         >
-          <p className="truncate text-xs font-semibold">{firebaseUser.email}</p>
+          <p className="truncate text-xs font-semibold">
+            {firebaseUser?.email ?? 'judge-sandbox@dukaanniti.local'}
+          </p>
           <p className="text-[11px]" style={{ color: colors.textSecondary }}>
             {activeBusiness.isDemo ? 'Demo Sandbox Tenant' : 'Verified Workspace'}
           </p>
@@ -380,6 +371,25 @@ export function MerchantAppShell({ children }: { children: ReactNode }) {
 
             {/* Notification Bell */}
             <div className="relative">
+              {sandboxMode && (
+                <div className="hidden items-center gap-2 sm:flex">
+                  <span
+                    className="rounded-full px-2.5 py-1 text-[11px] font-bold"
+                    style={{ backgroundColor: colors.brandSoft, color: colors.brandPrimary }}
+                  >
+                    Judge Sandbox (No Login)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    className="rounded-lg border px-2.5 py-1 text-xs font-semibold"
+                    style={{ borderColor: colors.border, color: colors.textSecondary }}
+                  >
+                    Exit Demo
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => setShowNotifs((v) => !v)}

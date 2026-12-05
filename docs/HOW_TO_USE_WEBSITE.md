@@ -76,3 +76,9 @@ Welcome to **Dukaan-Niti Business** — a multilingual (`मराठी`, `ह�
 
 For platform operators (`platform_owner`, `platform_admin`, `support_agent`):
 - In local Firebase Emulator mode, click **Local Emulator Operator Sign-In (Demo)** to view metadata-only tenant directories, adjust daily AI quotas, switch subscription plans, suspend/resume tenants, and audit platform operator actions.
+
+## 5. Zero-Login Judge Sandbox & Cloud Run Deployment
+
+- On the public Landing Page (`/`) or `/guide`, click **Try Live Demo (No Login Required)** (or open `/?demo=1`) to launch the full merchant workspace immediately without signing in.
+- Server-side Next.js API routes (`/api/health`, `/api/copilot`, `/api/bill-scan`) power Gemini AI (`@google/genai` when `GEMINI_API_KEY` is configured) with deterministic fallbacks.
+- Deploy to Google Cloud Run using the root `Dockerfile` (`output: 'standalone'`, port `8080`).

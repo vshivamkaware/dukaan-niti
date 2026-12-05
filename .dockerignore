@@ -1,0 +1,11 @@
+node_modules
+.git
+.env
+.env.*
+**/.next
+**/.expo
+**/dist
+**/lib
+firebase-debug.log*
+.turbo
+docs/artifacts

@@ -6,7 +6,11 @@ import { getFirestore } from 'firebase-admin/firestore';
 if (process.env.FUNCTIONS_EMULATOR === 'true') {
   for (const candidate of [resolve(process.cwd(), '../.env'), resolve(process.cwd(), '.env')]) {
     if (existsSync(candidate) && typeof process.loadEnvFile === 'function') {
-      process.loadEnvFile(candidate);
+      try {
+        process.loadEnvFile(candidate);
+      } catch {
+        // Ignore .env load failures when env vars are already injected.
+      }
       break;
     }
   }

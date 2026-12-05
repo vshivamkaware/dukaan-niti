@@ -4,7 +4,11 @@ import type { NextConfig } from 'next';
 
 const rootEnvPath = resolve(process.cwd(), '../../.env');
 if (existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
-  process.loadEnvFile(rootEnvPath);
+  try {
+    process.loadEnvFile(rootEnvPath);
+  } catch {
+    // Ignore malformed or restricted .env files in container/production builds.
+  }
 }
 
 const nextConfig: NextConfig = {

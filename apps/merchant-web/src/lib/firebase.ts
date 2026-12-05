@@ -3,8 +3,31 @@ import {
   createMerchantApiClient,
   getFirebaseClient,
 } from '@dukaan-niti/api-client';
+import { getDemoSandboxApiClient, isSandboxModeActive } from './demoSandbox';
+
+function shouldUseEmulator(): boolean {
+  if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'false') {
+    return false;
+  }
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+    if (!isLocal) return false;
+  }
+  return process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'true' || !process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+}
 
 export function getWebFirebase() {
+  if (isSandboxModeActive()) {
+    return {
+      app: null as never,
+      auth: null as never,
+      db: null as never,
+      functions: null as never,
+      api: getDemoSandboxApiClient(),
+    };
+  }
+
   const services = getFirebaseClient({
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -12,7 +35,7 @@ export function getWebFirebase() {
     storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
     messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-    useEmulator: process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR !== 'false',
+    useEmulator: shouldUseEmulator(),
     emulatorHost: process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST,
   });
 
@@ -20,6 +43,14 @@ export function getWebFirebase() {
     ...services,
     api: createMerchantApiClient(services.functions),
   };
+}
+
+export function getWebFirebaseSafe(): ReturnType<typeof getWebFirebase> | null {
+  try {
+    return getWebFirebase();
+  } catch {
+    return null;
+  }
 }
 
 export function getWebMedusaClient() {
