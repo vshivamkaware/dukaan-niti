@@ -1,5 +1,16 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+
+if (process.env.FUNCTIONS_EMULATOR === 'true') {
+  for (const candidate of [resolve(process.cwd(), '../.env'), resolve(process.cwd(), '.env')]) {
+    if (existsSync(candidate) && typeof process.loadEnvFile === 'function') {
+      process.loadEnvFile(candidate);
+      break;
+    }
+  }
+}
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
 import * as platformAdminService from './admin/platformAdminService.js';
@@ -260,4 +271,8 @@ export const adminUpdateTenantConfig = wrapAuthedCallable((actor, data) =>
 
 export const adminListAuditLogs = wrapAuthedCallable((actor, data) =>
   platformAdminService.adminListAuditLogs(db, actor, data),
+);
+
+export const bootstrapEmulatorOperator = wrapAuthedCallable((actor) =>
+  platformAdminService.bootstrapEmulatorOperator(db, actor),
 );

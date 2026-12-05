@@ -7,6 +7,7 @@ import {
 } from 'firebase/app';
 import {
   connectAuthEmulator,
+  createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -180,8 +181,9 @@ export interface BusinessContextPayload {
 }
 
 export function resolveFirebaseOptions(env: FirebaseClientEnv): FirebaseOptions {
-  const projectId = env.projectId?.trim() || 'demo-dukaan-niti';
   if (env.useEmulator) {
+    // Local Firebase Emulators in this repo run under `demo-dukaan-niti` (`.firebaserc`).
+    const projectId = 'demo-dukaan-niti';
     return {
       apiKey: env.apiKey?.trim() || 'demo-api-key',
       authDomain: env.authDomain?.trim() || `${projectId}.firebaseapp.com`,
@@ -192,7 +194,8 @@ export function resolveFirebaseOptions(env: FirebaseClientEnv): FirebaseOptions 
     };
   }
 
-  if (!env.apiKey || !env.projectId || !env.appId) {
+  const projectId = env.projectId?.trim();
+  if (!env.apiKey || !projectId || !env.appId) {
     throw new Error(
       'Missing required Firebase client configuration (apiKey, projectId, appId) when emulator mode is disabled.',
     );
@@ -201,7 +204,7 @@ export function resolveFirebaseOptions(env: FirebaseClientEnv): FirebaseOptions 
   return {
     apiKey: env.apiKey,
     authDomain: env.authDomain,
-    projectId: env.projectId,
+    projectId,
     storageBucket: env.storageBucket,
     messagingSenderId: env.messagingSenderId,
     appId: env.appId,
@@ -261,6 +264,10 @@ export async function signInWithEmail(auth: Auth, email: string, password: strin
   return signInWithEmailAndPassword(auth, email, password);
 }
 
+export async function createUserWithEmail(auth: Auth, email: string, password: string) {
+  return createUserWithEmailAndPassword(auth, email, password);
+}
+
 export async function signOutClient(auth: Auth): Promise<void> {
   return signOut(auth);
 }
@@ -298,9 +305,13 @@ export function stripNullishDeep<T>(value: T): T {
  * Convert raw Zod JSON arrays and Firebase callable errors into readable user-facing messages.
  */
 export function formatUserFriendlyError(err: unknown): string {
+  const errCode =
+    typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+      ? err.code.trim()
+      : '';
   const rawMessage = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
   const trimmed = rawMessage.trim();
-  if (!trimmed) {
+  if (!trimmed && !errCode) {
     return 'Something went wrong. Please check your connection and try again.';
   }
 
@@ -325,7 +336,31 @@ export function formatUserFriendlyError(err: unknown): string {
     .replace(/\s*\(functions\/[a-z-]+\)\.?$/i, '')
     .trim();
 
-  const lower = normalized.toLowerCase();
+  const lower = `${errCode} ${normalized}`.toLowerCase();
+  if (
+    lower.includes('auth/invalid-credential') ||
+    lower.includes('auth/invalid-login-credentials') ||
+    lower.includes('invalid_login_credentials') ||
+    lower.includes('auth/wrong-password') ||
+    lower.includes('auth/user-not-found')
+  ) {
+    return 'Incorrect email or password. If this is a new account, switch to Create Account first.';
+  }
+  if (lower.includes('auth/email-already-in-use')) {
+    return 'An account with this email already exists. Please use Sign In instead.';
+  }
+  if (lower.includes('auth/weak-password')) {
+    return 'Password must be at least 6 characters long.';
+  }
+  if (lower.includes('auth/invalid-email')) {
+    return 'Please enter a valid email address.';
+  }
+  if (lower.includes('auth/network-request-failed')) {
+    return 'Cannot reach Firebase Auth. Check your network or ensure Firebase Emulators are running.';
+  }
+  if (lower.includes('auth/too-many-requests')) {
+    return 'Too many login attempts. Please wait a moment and try again.';
+  }
   if (lower.includes('unauthenticated') || lower.includes('auth-invalid')) {
     return 'Please sign in again to continue.';
   }
@@ -335,8 +370,15 @@ export function formatUserFriendlyError(err: unknown): string {
   if (lower.includes('resource-exhausted') || lower.includes('quota')) {
     return 'Daily AI or request limit reached. Please retry shortly or confirm manually.';
   }
-  if (lower.includes('failed to fetch') || lower.includes('network')) {
-    return 'Network unavailable. Changes will sync automatically once online.';
+  if (lower === 'internal' || lower.includes('functions/internal')) {
+    return 'Unable to reach Dukaan-Niti Cloud Functions. Ensure Firebase Emulators are running cleanly.';
+  }
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('network') ||
+    lower.includes('unavailable')
+  ) {
+    return 'Cannot reach Dukaan-Niti API. Check your internet connection or local Firebase Emulators.';
   }
   return normalized || 'Request could not be completed. Please try again.';
 }
@@ -658,6 +700,15 @@ export function createMerchantApiClient(functions: Functions) {
       const fn = httpsCallable<Record<string, never>, { operator: PlatformRoleRecord }>(
         functions,
         'getPlatformOperatorContext',
+      );
+      const res = await fn({});
+      return res.data;
+    },
+
+    async bootstrapEmulatorOperator(): Promise<{ operator: PlatformRoleRecord }> {
+      const fn = httpsCallable<Record<string, never>, { operator: PlatformRoleRecord }>(
+        functions,
+        'bootstrapEmulatorOperator',
       );
       const res = await fn({});
       return res.data;

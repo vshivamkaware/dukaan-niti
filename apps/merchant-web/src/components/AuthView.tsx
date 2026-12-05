@@ -28,6 +28,36 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isEmulatorMode = process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR !== 'false';
+
+  async function handleDemoQuickLogin() {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const { auth, api } = getWebFirebase();
+      const demoEmail = 'demo.merchant@dukaan.local';
+      const demoPass = 'DemoPass123!';
+      try {
+        await signInWithEmailAndPassword(auth, demoEmail, demoPass);
+      } catch {
+        const cred = await createUserWithEmailAndPassword(auth, demoEmail, demoPass);
+        await updateProfile(cred.user, { displayName: 'Pune Kirana Demo Owner' });
+        await api.upsertUserProfile({
+          displayName: 'Pune Kirana Demo Owner',
+          preferredLanguage: language,
+        });
+        await api.bootstrapDemoBusiness({
+          preferredLanguage: language,
+          idempotencyKey: `web_quick_demo_${cred.user.uid}`,
+        });
+      }
+      await onAuthenticated();
+    } catch (err) {
+      setError(formatUserFriendlyError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -202,6 +232,24 @@ export function AuthView({ language, onChangeLanguage, onAuthenticated }: AuthVi
         >
           {mode === 'signin' ? dict.switchToSignUp : dict.switchToSignIn}
         </button>
+
+        {isEmulatorMode && (
+          <div className="mt-4 border-t pt-4" style={{ borderColor: colors.border }}>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleDemoQuickLogin()}
+              className="min-h-11 w-full rounded-xl border px-4 text-sm font-semibold transition-colors disabled:opacity-60"
+              style={{
+                borderColor: colors.brandPrimary,
+                backgroundColor: colors.brandSoft,
+                color: colors.brandPrimary,
+              }}
+            >
+              {dict.launchDemoButton}
+            </button>
+          </div>
+        )}
       </section>
 
       <section

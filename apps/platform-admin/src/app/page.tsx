@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  createUserWithEmail,
   formatUserFriendlyError,
   signInWithEmail,
   signOutClient,
@@ -53,6 +54,8 @@ function AdminConsoleInner() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const emulatorBootstrappingRef = useRef(false);
+  const isEmulatorMode = process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR !== 'false';
 
   const medusaTenantsQuery = useQuery({
     queryKey: ['admin-medusa-tenants'],
@@ -100,7 +103,9 @@ function AdminConsoleInner() {
       setSignedInEmail(user?.email ?? null);
       setAuthReady(true);
       if (user) {
-        void loadConsoleData();
+        if (!emulatorBootstrappingRef.current) {
+          void loadConsoleData();
+        }
       } else {
         setOperator(null);
         setTenants([]);
@@ -118,6 +123,42 @@ function AdminConsoleInner() {
     try {
       const { auth } = getAdminFirebase();
       await signInWithEmail(auth, email.trim(), password);
+    } catch (err) {
+      setError(formatUserFriendlyError(err));
+      setBusy(false);
+    }
+  }
+
+  async function handleEmulatorOperatorLogin() {
+    emulatorBootstrappingRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const { auth, api } = getAdminFirebase();
+      const opEmail = 'operator@dukaan.local';
+      const opPass = 'AdminPass123!';
+      try {
+        await signInWithEmail(auth, opEmail, opPass);
+      } catch {
+        await createUserWithEmail(auth, opEmail, opPass);
+      }
+      await api.bootstrapEmulatorOperator();
+      await loadConsoleData();
+    } catch (err) {
+      setError(formatUserFriendlyError(err));
+    } finally {
+      emulatorBootstrappingRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleGrantEmulatorRole() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { api } = getAdminFirebase();
+      await api.bootstrapEmulatorOperator();
+      await loadConsoleData();
     } catch (err) {
       setError(formatUserFriendlyError(err));
       setBusy(false);
@@ -274,6 +315,24 @@ function AdminConsoleInner() {
               {busy ? dict.loadingLabel : 'Sign In to Governance Console'}
             </button>
           </form>
+
+          {isEmulatorMode && (
+            <div className="mt-4 border-t pt-4" style={{ borderColor: colors.border }}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleEmulatorOperatorLogin()}
+                className="min-h-10 w-full rounded-xl border px-4 text-xs font-semibold disabled:opacity-60"
+                style={{
+                  borderColor: colors.brandPrimary,
+                  backgroundColor: colors.brandSoft,
+                  color: colors.brandPrimary,
+                }}
+              >
+                Local Emulator Operator Sign-In (Demo)
+              </button>
+            </div>
+          )}
         </section>
       ) : !operator ? (
         <section
@@ -293,7 +352,21 @@ function AdminConsoleInner() {
                 Signed in as <strong>{signedInEmail ?? signedInUid}</strong>. Standard merchant
                 owners cannot access platform-wide tenant directories.
               </p>
-              <div className="pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
+                {isEmulatorMode && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleGrantEmulatorRole()}
+                    className="min-h-10 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
+                    style={{
+                      backgroundColor: colors.brandPrimary,
+                      color: colors.textOnBrand,
+                    }}
+                  >
+                    Grant Local Emulator Operator Role
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void signOutClient(getAdminFirebase().auth)}

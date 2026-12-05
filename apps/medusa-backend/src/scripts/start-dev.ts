@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { resolve } from 'node:path';
 import type { Pool } from 'pg';
 import {
   handleAdminTenants,
@@ -184,6 +186,12 @@ export function createMedusaLocalHttpServer(pool: Pool) {
 }
 
 async function main() {
+  for (const candidate of [resolve(process.cwd(), '../../.env'), resolve(process.cwd(), '.env')]) {
+    if (existsSync(candidate) && typeof process.loadEnvFile === 'function') {
+      process.loadEnvFile(candidate);
+      break;
+    }
+  }
   const port = Number(process.env.MEDUSA_PORT || 9000);
   const pg = await startEmbeddedPostgres({ port: Number(process.env.MEDUSA_PG_PORT || 5441) });
   await ensureDukaanPostgresSchema(pg.pool);

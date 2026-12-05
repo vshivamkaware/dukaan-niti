@@ -3,7 +3,7 @@ import { formatUserFriendlyError, resolveFirebaseOptions, stripNullishDeep } fro
 
 describe('api-client firebase options', () => {
   it('provides safe demo defaults when emulator mode is active', () => {
-    const opts = resolveFirebaseOptions({ useEmulator: true });
+    const opts = resolveFirebaseOptions({ useEmulator: true, projectId: 'dukan-niti' });
     expect(opts.projectId).toBe('demo-dukaan-niti');
     expect(opts.apiKey).toBe('demo-api-key');
   });

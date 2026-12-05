@@ -1,5 +1,11 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, loadEnv } from '@medusajs/framework/utils';
 
+const rootEnvPath = resolve(process.cwd(), '../../.env');
+if (existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile(rootEnvPath);
+}
 loadEnv(process.env.NODE_ENV || 'development', process.cwd());
 
 export default defineConfig({

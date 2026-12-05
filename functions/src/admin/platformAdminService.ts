@@ -149,3 +149,35 @@ export async function adminListAuditLogs(
     .get();
   return snap.docs.map((d) => d.data() as PlatformAuditRecord);
 }
+
+/**
+ * Local Firebase Emulator convenience only: grants `platform_owner` to the authenticated emulator user.
+ * Strictly rejected outside Firebase Emulators so production remains fail-closed.
+ */
+export async function bootstrapEmulatorOperator(
+  db: Firestore,
+  actor: AuthActor,
+  now: Date = new Date(),
+): Promise<{ operator: PlatformRoleRecord }> {
+  if (process.env.FUNCTIONS_EMULATOR !== 'true') {
+    throw new DomainHttpError(
+      'permission-denied',
+      'Emulator operator bootstrap is disabled outside local Firebase Emulators.',
+    );
+  }
+  const nowIso = now.toISOString();
+  const ref = db.doc(`platformRoles/${actor.uid}`);
+  const existing = await ref.get();
+  if (existing.exists) {
+    return { operator: existing.data() as PlatformRoleRecord };
+  }
+  const record: PlatformRoleRecord = {
+    uid: actor.uid,
+    role: 'platform_owner',
+    status: 'active',
+    displayName: actor.displayName ?? 'Emulator Platform Owner',
+    updatedAt: nowIso,
+  };
+  await ref.set(record);
+  return { operator: record };
+}
