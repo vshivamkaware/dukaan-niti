@@ -12,7 +12,6 @@ if (existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
 }
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
   transpilePackages: [
     '@dukaan-niti/ui-tokens',
